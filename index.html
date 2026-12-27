@@ -132,6 +132,7 @@ button:disabled{opacity:.5}
 <button type="button" class="secondary" id="resetBtn" style="width:100%;margin-top:8px">نسيت كلمة السر</button>
 <p class="note" id="msg">جارٍ الاتصال…</p>
 </form></div>
+<div id="badge" style="display:none;position:sticky;top:0;z-index:6;text-align:center;padding:6px;font-weight:700;font-size:14px"></div>
 <div id="topbar"><span>دفتر P2P<small style="display:block;font-size:11px;font-weight:400">إجمالي كل الأيام</small></span><strong id="topTotal" dir="ltr">0 USDT</strong></div>
 <main>
 <details class="card"><summary style="font-weight:700">👤 حسابي</summary>
@@ -172,6 +173,9 @@ button:disabled{opacity:.5}
       <input id="price" type="number" inputmode="decimal" min="0" step="0.001" placeholder="مثال: 0.969">
     </div>
   </div>
+  <div style="margin-top:13px"><label for="note">ملاحظة (اختياري)</label>
+   <input id="note" type="text" placeholder="مثال: اشتريتها من عند فلان">
+   <div class="toolbar" style="margin-top:8px"><button type="button" class="secondary" onclick="q('تحويل')">تحويل</button><button type="button" class="secondary" onclick="q('بيع')">بيع</button><button type="button" class="secondary" onclick="q('شراء')">شراء</button></div></div>
   <button class="primary" id="addBtn" disabled onclick="addOperation()">احسب وأضف إلى السجل</button>
   <div class="toast" id="toast" aria-live="polite"></div>
   <div id="preview" hidden>
@@ -241,18 +245,27 @@ el('referencePrice').addEventListener('change',()=>{
 function localDayKey(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`;}
 function dayLabel(key){if(key==='unknown')return 'عمليات سابقة (تاريخ غير محدد)';const [y,m,d]=key.split('-');return `${d}/${m}/${y}`;}
 function recordDayKey(r){if(r.dayKey)return r.dayKey;const raw=String(r.date||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[‎‏‪-‮]/g,'');const match=raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(match)return `${match[3]}-${String(match[2]).padStart(2,'0')}-${String(match[1]).padStart(2,'0')}`;return 'unknown';}
+function esc(t){return String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');}
+function q(t){el('note').value=t+' ';el('note').focus();}
 function addOperation(){
  const amount=Number(el('amount').value),price=Number(el('price').value);
  if(!(amount>0&&price>0)){el('toast').textContent='أدخل مبلغًا وسعرًا صحيحين.';return;}
  if(!col)return;
- if(editing){const r=editing,ref=Number(r.refPrice)||REF,c2=calculate(amount,price,type,ref);put({...r,type,amount,price,refPrice:ref,...c2});done('تم حفظ التعديل.');return;}
+ if(editing){const r=editing,ref=Number(r.refPrice)||REF,c2=calculate(amount,price,type,ref);put({...r,type,amount,price,refPrice:ref,...c2,note:el('note').value.trim()});done('تم حفظ التعديل.');return;}
  const c=calculate(amount,price,type);
- put({id:'op_'+Date.now()+'_'+Math.floor(Math.random()*1e6),ts:Date.now(),type,amount,price,refPrice:REF,reference:c.reference,actual:c.actual,benefit:c.benefit,date:new Date().toLocaleString('ar-DZ'),dayKey:localDayKey()});
+ put({id:'op_'+Date.now()+'_'+Math.floor(Math.random()*1e6),ts:Date.now(),note:el('note').value.trim(),type,amount,price,refPrice:REF,reference:c.reference,actual:c.actual,benefit:c.benefit,date:new Date().toLocaleString('ar-DZ'),dayKey:localDayKey()});
  currentDay=localDayKey();done('تمت إضافة العملية.');
 }
-function write(p){el('sync').textContent='جارٍ الحفظ…';p.then(()=>el('sync').textContent='✓ تم الحفظ.').catch(()=>{el('sync').textContent='⚠️ تعذّر الحفظ. تحقق من الإنترنت وأعد المحاولة.';el('toast').textContent=el('sync').textContent;});}
+let pend=0,unsent=false,failed=false;
+function badge(){const b=el('badge');b.style.display=col?'block':'none';if(!col)return;
+ const wait=pend>0||unsent;
+ const [bg,t]=failed?['#ffd6d6','🔴 تعذّر حفظ معاملة. تحقق من السجل.']:!navigator.onLine?['#ffe0b2',wait?'🟠 لا يوجد إنترنت. توجد معاملات لم تُرسل بعد.':'🟠 لا يوجد إنترنت']:wait?['#ffe0b2','🟠 جارٍ الإرسال… انتظر']:['#c8f0d8','🟢 كل شيء محفوظ في حسابك'];
+ b.style.background=bg;b.style.color='#222';b.textContent=t;}
+function write(p){pend++;badge();p.then(()=>{pend--;badge();}).catch(()=>{pend--;failed=true;badge();});}
+addEventListener('online',badge);addEventListener('offline',badge);
+addEventListener('beforeunload',e=>{if(pend>0||unsent){e.preventDefault();e.returnValue='';}});
 function put(r){const {id,...data}=r;write(col.doc(id).set(data));}
-function done(msg){editing=null;el('addBtn').textContent='احسب وأضف إلى السجل';el('amount').value='';el('price').value='';el('preview').hidden=true;el('toast').textContent=msg;render();}
+function done(msg){editing=null;el('addBtn').textContent='احسب وأضف إلى السجل';el('amount').value='';el('price').value='';el('note').value='';el('preview').hidden=true;el('toast').textContent=msg;render();}
 let armed=null;
 function twice(btn){if(armed===btn){armed=null;return true;}armed=btn;const t=btn.textContent;btn.textContent='اضغط مرة أخرى للتأكيد';setTimeout(()=>{if(armed===btn)armed=null;btn.textContent=t;},3000);return false;}
 function showDay(key,smooth){
@@ -292,7 +305,7 @@ function render(){
 <div class="op-body"><div><small>المبلغ €</small>${fmt(r.amount)}</div><div><small>السعر</small>${Number(r.price).toFixed(3)}</div>
 <div><small>المرجعي USDT</small><span class="hintline cb" dir="ltr">${fmt(r.amount)} ÷ ${ref.toFixed(3)}</span><span class="cb">${fmt(r.reference)}</span></div>
 <div><small>الفعلي USDT</small><span class="hintline cr" dir="ltr">${fmt(r.amount)} ÷ ${Number(r.price).toFixed(3)}</span><span class="cr">${fmt(r.actual)}</span></div></div>
-<div class="op-actions"><button type="button" data-edit="${r.id}">تعديل</button><button type="button" class="cr" data-del="${r.id}">حذف</button></div>`;
+${r.note?`<div style="padding:6px 10px;border-top:1px solid #ddd;font-size:14px;font-weight:600;background:#fffbe6;color:#333">📝 ${esc(r.note)}</div>`:''}<div class="op-actions"><button type="button" data-edit="${r.id}">تعديل</button><button type="button" class="cr" data-del="${r.id}">حذف</button></div>`;
    page.appendChild(card);
   });
  }
@@ -306,14 +319,14 @@ function render(){
 }
 function editRecord(id){
  const r=records.find(x=>x.id===id);if(!r)return;
- editing=r;setType(r.type);el('amount').value=r.amount;el('price').value=r.price;showPreview();
+ editing=r;setType(r.type);el('amount').value=r.amount;el('price').value=r.price;el('note').value=r.note||'';showPreview();
  el('addBtn').textContent='حفظ التعديل';el('amount').scrollIntoView({block:'center'});
 }
 function clearAll(){if(!col||!records.length||!twice(el('clearBtn')))return;records.forEach(r=>write(col.doc(r.id).delete()));}
 function start(){
  if(!window.firebase){el('msg').textContent='تعذّر الاتصال. تحقق من الإنترنت.';return;}
  firebase.initializeApp({apiKey:"AIzaSyBqXnL1b7cvqakKJIJi2a6Xu_wVhJTp8dM",authDomain:"p2p-profits.firebaseapp.com",projectId:"p2p-profits",storageBucket:"p2p-profits.firebasestorage.app",messagingSenderId:"17129464014",appId:"1:17129464014:web:62623dbc7f4870c3b3709f"});
- const auth=firebase.auth(),db=firebase.firestore();let stop=null;
+ const auth=firebase.auth(),db=firebase.firestore();db.enablePersistence({synchronizeTabs:true}).catch(()=>{el('sync').textContent='⚠️ الحفظ دون إنترنت غير متاح على هذا المتصفح.';});let stop=null;
  const say=t=>el('msg').textContent=t;
  const fail=e=>say('⚠️ '+({'auth/invalid-email':'الإيميل غير صحيح.','auth/email-already-in-use':'هذا الإيميل مسجل، اضغط دخول أو «نسيت كلمة السر».','auth/weak-password':'كلمة السر قصيرة.','auth/invalid-credential':'الإيميل أو كلمة السر خطأ.'}[e.code]||e.code));
  el('inBtn').onclick=()=>auth.signInWithEmailAndPassword(el('email').value.trim(),el('pass').value).catch(fail);
@@ -323,15 +336,15 @@ function start(){
  auth.onAuthStateChanged(u=>{
   el('me').textContent=u?u.email:'';el('pwMsg').textContent='';
   if(stop){stop();stop=null;}
-  col=null;records=[];REF=0.940;el('referencePrice').value=REF.toFixed(3);el('addBtn').disabled=true;render();
+  col=null;records=[];unsent=false;failed=false;badge();REF=0.940;el('referencePrice').value=REF.toFixed(3);el('addBtn').disabled=true;render();
   el('login').style.display=u?'none':'flex';
   if(!u){say('ادخل بإيميلك أو أنشئ حساباً.');el('pass').value='';return;}
   col=db.collection('users').doc(u.uid).collection('ops');
-  stop=col.onSnapshot(snap=>{
+  stop=col.onSnapshot({includeMetadataChanges:true},snap=>{unsent=snap.metadata.hasPendingWrites;
    const list=[];
    snap.docs.forEach(d=>{if(d.id==='settings'){REF=Number(d.data().ref)||REF;el('referencePrice').value=REF.toFixed(3);}else list.push({...d.data(),id:d.id});});
    records=list.sort((a,b)=>b.id.localeCompare(a.id));
-   el('addBtn').disabled=false;el('sync').textContent='✓ متصل: '+u.email;render();
+   el('addBtn').disabled=false;el('sync').textContent='✓ متصل: '+u.email;render();badge();
   },()=>{el('sync').textContent='⚠️ تعذّر تحميل البيانات. تحقق من قواعد الحماية.';});
  });
 }
