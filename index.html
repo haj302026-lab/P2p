@@ -134,6 +134,11 @@ button:disabled{opacity:.5}
 </form></div>
 <div id="topbar"><span>دفتر P2P<small style="display:block;font-size:11px;font-weight:400">إجمالي كل الأيام</small></span><strong id="topTotal" dir="ltr">0 USDT</strong></div>
 <main>
+<details class="card"><summary style="font-weight:700">👤 حسابي</summary>
+<p id="me" dir="ltr" style="text-align:center"></p>
+<div class="toolbar"><button type="button" class="secondary" id="pwBtn">تغيير كلمة السر</button>
+<button type="button" class="secondary" onclick="firebase.auth().signOut()">تسجيل الخروج</button></div>
+<p class="note" id="pwMsg"></p></details>
 <header>
   <h1>حاسبة فوائد P2P</h1>
   <p>حساب الشراء والبيع على أساس السعر المرجعي القابل للتغيير</p>
@@ -193,7 +198,6 @@ button:disabled{opacity:.5}
     <button class="secondary" onclick="window.print()">تصدير السجل PDF</button>
     <button class="secondary" onclick="el('file').click()">استيراد</button>
     <input type="file" id="file" accept=".json" hidden>
-    <button class="secondary" onclick="firebase.auth().signOut()">تسجيل الخروج</button>
     <button class="secondary" id="clearBtn" onclick="clearAll()">حذف جميع العمليات</button>
   </div>
 </section>
@@ -315,7 +319,9 @@ function start(){
  el('inBtn').onclick=()=>auth.signInWithEmailAndPassword(el('email').value.trim(),el('pass').value).catch(fail);
  el('upBtn').onclick=()=>auth.createUserWithEmailAndPassword(el('email').value.trim(),el('pass').value).catch(fail);
  el('resetBtn').onclick=()=>auth.sendPasswordResetEmail(el('email').value.trim()).then(()=>say('أرسلنا رابطاً إلى إيميلك إن كان مسجلاً.')).catch(fail);
+ el('pwBtn').onclick=()=>auth.sendPasswordResetEmail(auth.currentUser.email).then(()=>el('pwMsg').textContent='أرسلنا رابط تغيير كلمة السر إلى إيميلك.').catch(e=>el('pwMsg').textContent='⚠️ '+e.code);
  auth.onAuthStateChanged(u=>{
+  el('me').textContent=u?u.email:'';el('pwMsg').textContent='';
   if(stop){stop();stop=null;}
   col=null;records=[];REF=0.940;el('referencePrice').value=REF.toFixed(3);el('addBtn').disabled=true;render();
   el('login').style.display=u?'none':'flex';
