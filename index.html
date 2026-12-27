@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102b46">
+<title>حاسبة فوائد P2P</title>
+<meta name="claude:search" content="P2P profit ledger in Arabic. Record buy and sell operations with a reference price, see daily and total profit in USDT, synced across devices for the signed-in user.">
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--ink:#172536;--muted:#68788a;--blue:#2788d8;--gold:#c58a19;--green:#159766;--red:#c34b4b;--line:#e4eaf0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;padding:16px 12px 34px}
+main{max-width:760px;margin:auto}
+header{background:linear-gradient(135deg,#102b46,#1d5277);color:white;padding:22px 18px;border-radius:18px;margin-bottom:14px}
+h1{font-size:23px;margin:0 0 5px}
+header p{margin:0;color:#dceaf5;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 3px 12px #102b4609}
+h2{font-size:17px;margin:0 0 14px}
+label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+input,select,button{font:inherit}
+input,select{width:100%;padding:12px;border:1px solid #d5dee8;border-radius:11px;background:#fff;color:var(--ink);font-size:16px;outline:none}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2788d81c}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field.full{grid-column:1/-1}
+.type-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.type-switch button{border:1px solid #d5dee8;background:#f8fafc;color:var(--ink);padding:12px;border-radius:11px;font-weight:700}
+.type-switch button.active{border-width:2px}
+#buyBtn{color:#159766;border-color:#159766}
+#buyBtn.active{background:#eaf8f1;color:#11764f;border-color:#159766}
+#sellBtn{color:#c34b4b;border-color:#c34b4b}
+#sellBtn.active{background:#fff0f0;color:#a83232;border-color:#c34b4b}
+.primary{width:100%;border:0;background:#176fae;color:white;font-weight:700;padding:14px;border-radius:12px;margin-top:14px}
+.secondary{border:1px solid #d5dee8;background:white;padding:9px 12px;border-radius:10px;color:var(--ink)}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:12px}
+.metric small{display:block;color:var(--muted);font-size:12px}
+.metric strong{display:block;font-size:21px;margin-top:5px;direction:ltr;text-align:right}
+.green{color:var(--green)} .blue{color:var(--blue)} .gold{color:var(--gold)}
+.steps{display:grid;gap:8px;margin-top:12px}
+.step{direction:ltr;text-align:left;unicode-bidi:isolate;padding:10px 12px;background:#f8fafc;border-radius:10px;font-size:15px;overflow-wrap:anywhere}
+.step .n{display:inline-block;min-width:20px;color:var(--muted);font-weight:700}
+.step.ref{color:var(--blue)} .step.actual{color:var(--gold)} .step.benefit{color:var(--green);font-weight:800;background:#effaf5}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:620px;font-size:13px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{color:var(--muted);font-weight:600;background:#f8fafc}
+td.num{direction:ltr;unicode-bidi:isolate}
+.buy{color:#159766;font-weight:700}.sell{color:#c34b4b;font-weight:700}
+.actions{display:flex;gap:6px;justify-content:center}
+.actions button{font-size:12px;padding:6px 8px}
+.totalbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding:12px;background:#effaf5;border-radius:12px}
+.totalbar strong{font-size:22px;color:var(--green);direction:ltr}
+.note{font-size:12px;color:var(--muted);line-height:1.6}
+.empty{text-align:center;color:var(--muted);padding:22px}
+.day-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;margin-top:14px;background:#edf4fa;border:1px solid #dce8f2;border-radius:12px;font-weight:800}
+.day-heading strong{color:var(--green);direction:ltr;white-space:nowrap}
+.day-table{margin-top:8px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.toolbar button{flex:1}
+.toast{font-size:13px;color:var(--green);min-height:20px;margin-top:8px}
+@media(max-width:480px){.fields{grid-template-columns:1fr 1fr}.card{padding:13px}.step{font-size:14px}.summary{gap:8px}}
+@media print{
+body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+main>.card:not(:has(#dailyRecords)),main>.note,.toolbar,.actions,th:last-child,td:last-child{display:none}
+.card{border:0;box-shadow:none;padding:0}
+table{min-width:0;font-size:11px}th,td{padding:5px 3px}
+.table-wrap{overflow:visible}tr,.day-heading{break-inside:avoid;break-after:auto}
+}
+#topbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#e3f5ec;color:#11754e;padding:12px 16px;margin-bottom:10px;border-radius:0 0 12px 12px;font-weight:700}
+#topbar strong{font-size:20px}
+#buyBtn,#sellBtn{font-size:26px}
+#buyBtn small{display:block;font-size:12px;font-weight:400}
+.step.ref,.step.ref *{color:#1673c9}.step.actual,.step.actual *{color:#c83b3b}
+.step.benefit .b{color:#1673c9}.step.benefit .r{color:#c83b3b}.step.benefit .g{color:#159766}
+#dayTabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+#dayTabs button{flex:0 0 auto;width:auto;padding:7px 10px;font-size:13px;border:1px solid #d5dee8;border-radius:9px;background:#fff;color:#1b2a3a}
+#dayTabs button.on{background:#1b6fae;color:#fff;border-color:#1b6fae}
+#dailyRecords{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;align-items:flex-start}
+.day-page{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+.day-page .table-wrap{overflow:visible}
+.day-page table{width:100%;min-width:0;table-layout:fixed;font-size:11.5px}
+.day-page th,.day-page td{padding:6px 1px;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.day-page td b{display:block}
+.day-page .actions{display:flex;flex-direction:column;gap:3px}
+.day-page .actions button{padding:3px 0;font-size:11px;width:100%;min-width:0}
+@media print{#topbar,#dayTabs{display:none}#dailyRecords{display:block;overflow:visible}.day-page{margin-bottom:14px}}
+.hint,#buyBtn small.hint{color:#7c3aed;font-weight:700}
+body{background:#dfe3e9}
+.card{border:2px solid #7d8795}
+header,.card:has(#total),.totalbar{display:none}
+#topbar{background:#163a5c;color:#fff}#topbar strong{color:#6ee7b0;font-size:22px}
+.card:has(#dailyRecords){background:transparent;border:0;box-shadow:none;padding:0}
+.op{background:#fff;border:2.5px solid #5f6977;border-radius:12px;overflow:hidden;margin-bottom:16px;font-weight:700;color:#17212f}
+.op-buy{border-right:9px solid #159766}.op-sell{border-right:9px solid #c33434}
+.op-head{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#cfd5dd;padding:7px 10px}
+.op-type{font-size:19px}.op-buy .op-type{color:#0e6345}.op-sell .op-type{color:#c33434}
+.hintline{display:block;font-size:12px;font-weight:400}
+.op-result{font-size:23px}
+.op-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px;text-align:center;font-size:20px}
+.op-body small{display:block;font-size:12px;font-weight:400;color:#4b5563}
+.op-body .hintline,.op-body span{display:block}
+.op-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:2px solid #7d8795}
+.op-actions button{border:0;border-radius:0;background:#fff;padding:9px;font-size:14px;color:#17212f;width:100%}
+.op-actions button+button{border-right:2px solid #7d8795}
+.cb{color:#1673c9}.cr,.op-actions button.cr{color:#c33434}.cg{color:#0e6345}
+@media print{body{background:#fff}.op{break-inside:avoid}.op-actions{display:none}}
+.op{border:5px solid #17966a;border-radius:14px;margin-bottom:8px;font-weight:500;line-height:1.3}
+.op-buy{border:5px solid #17966a}.op-sell{border:5px solid #c53030}
+.op-head{padding:3px 8px}.op-buy .op-head{background:#d8f0e3}.op-sell .op-head{background:#f9dede}
+.op-type{font-size:18px}.op-type small{font-size:11px;font-weight:400;color:#7c3aed}
+.op-result{font-size:20px}.hintline{font-size:11px;line-height:1.25}
+.op-body{gap:0;padding:2px;font-size:18px}.op-body>div{padding:2px}
+.op-body small{display:inline;margin-left:5px}.op-body>div:nth-child(n+3){border-top:1px solid #ddd}
+.op-body>div:nth-child(n+3) small{display:block;margin:0}
+.op-buy .op-actions,.op-buy .op-actions button+button{border-color:#17966a}
+.op-sell .op-actions,.op-sell .op-actions button+button{border-color:#c53030}
+.op-actions button{padding:5px;font-size:13px}
+.day-heading{padding:6px 10px;margin:0 0 8px;background:#fff}
+#topbar{position:static}
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<div id="login" style="position:fixed;inset:0;z-index:20;background:#163a5c;display:flex;align-items:center;justify-content:center;padding:18px">
+<form class="card" style="width:100%;max-width:360px" onsubmit="return false">
+<h2>دفتر P2P</h2>
+<label for="email">الإيميل</label><input id="email" type="email" dir="ltr" autocomplete="email">
+<label for="pass" style="margin-top:10px">كلمة السر (6 أحرف على الأقل)</label><input id="pass" type="password" dir="ltr" autocomplete="current-password">
+<button type="button" class="primary" id="inBtn">دخول</button>
+<button type="button" class="secondary" id="upBtn" style="width:100%;margin-top:8px">إنشاء حساب جديد</button>
+<button type="button" class="secondary" id="resetBtn" style="width:100%;margin-top:8px">نسيت كلمة السر</button>
+<p class="note" id="msg">جارٍ الاتصال…</p>
+</form></div>
+<div id="topbar"><span>دفتر P2P<small style="display:block;font-size:11px;font-weight:400">إجمالي كل الأيام</small></span><strong id="topTotal" dir="ltr">0 USDT</strong></div>
+<main>
+<header>
+  <h1>حاسبة فوائد P2P</h1>
+  <p>حساب الشراء والبيع على أساس السعر المرجعي القابل للتغيير</p>
+</header>
+
+<section class="card">
+  <h2>السعر المرجعي</h2>
+  <div class="field">
+    <label for="referencePrice">السعر المرجعي <b class="hint">(سعر نشر التحويل)</b></label>
+    <input id="referencePrice" type="number" inputmode="decimal" min="0.000001" step="0.001" value="0.940">
+  </div>
+  <p class="note">تغيير السعر المرجعي يؤثر على العمليات الجديدة فقط، ولا يغيّر العمليات المسجلة سابقًا.</p>
+</section>
+
+<section class="card">
+  <h2>إضافة عملية جديدة</h2>
+  <div class="field full">
+    <label>نوع العملية</label>
+    <div class="type-switch">
+      <button type="button" id="buyBtn" class="active" onclick="setType('buy')">شراء<small class="hint">(تحويل)</small></button>
+      <button type="button" id="sellBtn" onclick="setType('sell')">بيع</button>
+    </div>
+  </div>
+  <div class="fields" style="margin-top:13px">
+    <div class="field">
+      <label for="amount">المبلغ باليورو (€)</label>
+      <input id="amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="مثال: 250">
+    </div>
+    <div class="field">
+      <label for="price">السعر <b class="hint">(سعر التحويل)</b></label>
+      <input id="price" type="number" inputmode="decimal" min="0" step="0.001" placeholder="مثال: 0.969">
+    </div>
+  </div>
+  <button class="primary" id="addBtn" disabled onclick="addOperation()">احسب وأضف إلى السجل</button>
+  <div class="toast" id="toast" aria-live="polite"></div>
+  <div id="preview" hidden>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>إجمالي الفوائد</h2>
+  <div class="summary">
+    <div class="metric"><small>إجمالي الفوائد</small><strong class="green" id="total">0 USDT</strong></div>
+    <div class="metric"><small>عدد الأيام</small><strong id="dayCount">0</strong></div>
+  </div>
+  <p class="note">الشراء: الفعلي ناقص المرجعي. البيع: المرجعي ناقص الفعلي. يمكنك تغيير السعر المرجعي من القسم أعلاه.</p>
+</section>
+
+<section class="card">
+  <h2>سجل العمليات</h2>
+  <div id="dayTabs"></div>
+  <div id="dailyRecords"></div>
+  <div class="empty" id="empty">لا توجد عمليات بعد. أضف أول عملية من الأعلى.</div>
+  <div class="totalbar"><span>الإجمالي التراكمي</span><strong id="bottomTotal">0 USDT</strong></div>
+  <div class="toolbar">
+    <button class="secondary" onclick="window.print()">تصدير السجل PDF</button>
+    <button class="secondary" onclick="el('file').click()">استيراد</button>
+    <input type="file" id="file" accept=".json" hidden>
+    <button class="secondary" onclick="firebase.auth().signOut()">تسجيل الخروج</button>
+    <button class="secondary" id="clearBtn" onclick="clearAll()">حذف جميع العمليات</button>
+  </div>
+</section>
+<p class="note" id="sync">جارٍ تحميل بياناتك…</p>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+let REF=0.940, col=null, editing=null;
+let type='buy', records=[];
+const fmt=n=>{const v=Number(n).toFixed(2).replace(/\.00$/,'');return v==='-0'?'0':v;};
+const el=id=>document.getElementById(id);
+function setType(t){type=t;el('buyBtn').classList.toggle('active',t==='buy');el('sellBtn').classList.toggle('active',t==='sell');el('toast').textContent='';}
+function calculate(amount,price,t,ref=REF){
+ const reference=amount/ref, actual=amount/price;
+ const benefit=t==='buy'?actual-reference:reference-actual;
+ return {reference,actual,benefit};
+}
+function showPreview(){
+ const amount=Number(el('amount').value),price=Number(el('price').value);
+ if(!(amount>0&&price>0)){el('preview').hidden=true;return;}
+ const c=calculate(amount,price,type);
+ const first=type==='buy'?c.actual:c.reference, second=type==='buy'?c.reference:c.actual;
+ const sign=type==='buy'?'+':'−';
+ el('steps').innerHTML=
+ `<div class="step ref"><span class="n">1.</span> ${amount} ÷ ${REF.toFixed(3)} = ${fmt(c.reference)} USDT</div>`+
+ `<div class="step actual"><span class="n">2.</span> ${amount} ÷ ${price} = ${fmt(c.actual)} USDT</div>`+
+ `<div class="step benefit"><span class="n">3.</span> <span class="${type==='buy'?'r':'b'}">${fmt(first)}</span> − <span class="${type==='buy'?'b':'r'}">${fmt(second)}</span> = <span class="${c.benefit>=0?'g':'r'}">${fmt(c.benefit)} USDT</span></div>`;
+ el('preview').hidden=false;
+}
+el('amount').addEventListener('input',showPreview);el('price').addEventListener('input',showPreview);
+el('referencePrice').value=REF.toFixed(3);
+el('referencePrice').addEventListener('change',()=>{
+ const next=Number(el('referencePrice').value);
+ if(!(next>0)){el('referencePrice').value=REF.toFixed(3);el('toast').textContent='أدخل سعرًا مرجعيًا أكبر من صفر.';return;}
+ REF=next;if(col)write(col.doc('settings').set({ref:REF}));
+ showPreview();
+ el('toast').textContent='تم تحديث السعر المرجعي. سيطبَّق على العمليات الجديدة فقط.';
+});
+function localDayKey(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`;}
+function dayLabel(key){if(key==='unknown')return 'عمليات سابقة (تاريخ غير محدد)';const [y,m,d]=key.split('-');return `${d}/${m}/${y}`;}
+function recordDayKey(r){if(r.dayKey)return r.dayKey;const raw=String(r.date||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[‎‏‪-‮]/g,'');const match=raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(match)return `${match[3]}-${String(match[2]).padStart(2,'0')}-${String(match[1]).padStart(2,'0')}`;return 'unknown';}
+function addOperation(){
+ const amount=Number(el('amount').value),price=Number(el('price').value);
+ if(!(amount>0&&price>0)){el('toast').textContent='أدخل مبلغًا وسعرًا صحيحين.';return;}
+ if(!col)return;
+ if(editing){const r=editing,ref=Number(r.refPrice)||REF,c2=calculate(amount,price,type,ref);put({...r,type,amount,price,refPrice:ref,...c2});done('تم حفظ التعديل.');return;}
+ const c=calculate(amount,price,type);
+ put({id:'op_'+Date.now()+'_'+Math.floor(Math.random()*1e6),ts:Date.now(),type,amount,price,refPrice:REF,reference:c.reference,actual:c.actual,benefit:c.benefit,date:new Date().toLocaleString('ar-DZ'),dayKey:localDayKey()});
+ currentDay=localDayKey();done('تمت إضافة العملية.');
+}
+function write(p){el('sync').textContent='جارٍ الحفظ…';p.then(()=>el('sync').textContent='✓ تم الحفظ.').catch(()=>{el('sync').textContent='⚠️ تعذّر الحفظ. تحقق من الإنترنت وأعد المحاولة.';el('toast').textContent=el('sync').textContent;});}
+function put(r){const {id,...data}=r;write(col.doc(id).set(data));}
+function done(msg){editing=null;el('addBtn').textContent='احسب وأضف إلى السجل';el('amount').value='';el('price').value='';el('preview').hidden=true;el('toast').textContent=msg;render();}
+let armed=null;
+function twice(btn){if(armed===btn){armed=null;return true;}armed=btn;const t=btn.textContent;btn.textContent='اضغط مرة أخرى للتأكيد';setTimeout(()=>{if(armed===btn)armed=null;btn.textContent=t;},3000);return false;}
+function showDay(key,smooth){
+ const host=el('dailyRecords'),page=host.querySelector(`[data-day="${key}"]`);if(!page)return;
+ host.scrollBy({left:page.getBoundingClientRect().left-host.getBoundingClientRect().left,behavior:smooth?'smooth':'auto'});
+}
+function markDay(key){
+ el('dayTabs').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===key);if(b.dataset.tab===key){const t=el('dayTabs');t.scrollBy(b.getBoundingClientRect().left-t.getBoundingClientRect().left-(t.clientWidth-b.offsetWidth)/2,0);}});
+}
+let currentDay=localDayKey();
+function render(){
+ const host=el('dailyRecords'),tabs=el('dayTabs');host.innerHTML='';tabs.innerHTML='';
+ const today=localDayKey(),groups=new Map([[today,[]]]);
+ records.forEach(r=>{const key=recordDayKey(r);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);});
+ const rank=k=>k==='unknown'?'':k;
+ const days=[...groups.keys()].sort((a,b)=>rank(a).localeCompare(rank(b)));
+ let grandTotal=0;
+ for(const day of days){
+  const items=groups.get(day);let dayTotal=0;items.forEach(r=>{dayTotal+=Number(r.benefit)||0;});grandTotal+=dayTotal;
+  const tab=document.createElement('button');tab.type='button';tab.dataset.tab=day;
+  tab.textContent=day===today?'اليوم':day==='unknown'?'سابقة':dayLabel(day).slice(0,5);
+  tab.onclick=()=>{currentDay=day;markDay(day);showDay(day,true);};tabs.appendChild(tab);
+  const page=document.createElement('div');page.className='day-page';page.dataset.day=day;
+  const heading=document.createElement('div');heading.className='day-heading';
+  const title=document.createElement('span');title.textContent='السجل ('+items.length+') · '+dayLabel(day);
+  const total=document.createElement('strong');total.textContent=fmt(dayTotal)+' USDT';total.dir='ltr';
+  heading.append(title,total);page.appendChild(heading);host.appendChild(page);
+  if(!items.length){const p=document.createElement('p');p.className='note';p.textContent='لا توجد عمليات في هذا اليوم.';page.appendChild(p);continue;}
+  items.forEach((r,i)=>{
+   const buy=r.type==='buy',loss=Number(r.benefit)<-0.005;
+   const ref=Number(r.refPrice)||Number(r.amount)/Number(r.reference);
+   const first=buy?r.actual:r.reference,second=buy?r.reference:r.actual;
+   const card=document.createElement('div');card.className='op '+(buy?'op-buy':'op-sell');
+   card.innerHTML=`<div class="op-head"><span class="op-type">${items.length-i}. ${buy?'شراء <small>(تحويل)</small>':'بيع'}</span>
+<div dir="ltr"><div class="hintline"><span class="${buy?'cr':'cb'}">${fmt(first)}</span> − <span class="${buy?'cb':'cr'}">${fmt(second)}</span> = <span class="${loss?'cr':'cg'}">${fmt(r.benefit)}</span></div>
+<div class="op-result ${loss?'cr':'cg'}">${loss?'⚠️ ':r.benefit>0.005?'+':''}${fmt(r.benefit)} USDT</div></div></div>
+<div class="op-body"><div><small>المبلغ €</small>${fmt(r.amount)}</div><div><small>السعر</small>${Number(r.price).toFixed(3)}</div>
+<div><small>المرجعي USDT</small><span class="hintline cb" dir="ltr">${fmt(r.amount)} ÷ ${ref.toFixed(3)}</span><span class="cb">${fmt(r.reference)}</span></div>
+<div><small>الفعلي USDT</small><span class="hintline cr" dir="ltr">${fmt(r.amount)} ÷ ${Number(r.price).toFixed(3)}</span><span class="cr">${fmt(r.actual)}</span></div></div>
+<div class="op-actions"><button type="button" data-edit="${r.id}">تعديل</button><button type="button" class="cr" data-del="${r.id}">حذف</button></div>`;
+   page.appendChild(card);
+  });
+ }
+ el('empty').style.display='none';
+ el('total').textContent=el('bottomTotal').textContent=el('topTotal').textContent=fmt(grandTotal)+' USDT';
+ el('dayCount').textContent=[...groups.values()].filter(x=>x.length).length;
+ if(!groups.has(currentDay))currentDay=today;
+ markDay(currentDay);showDay(currentDay,false);
+ host.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(col&&twice(b))write(col.doc(b.dataset.del).delete());});
+ host.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editRecord(b.dataset.edit));
+}
+function editRecord(id){
+ const r=records.find(x=>x.id===id);if(!r)return;
+ editing=r;setType(r.type);el('amount').value=r.amount;el('price').value=r.price;showPreview();
+ el('addBtn').textContent='حفظ التعديل';el('amount').scrollIntoView({block:'center'});
+}
+function clearAll(){if(!col||!records.length||!twice(el('clearBtn')))return;records.forEach(r=>write(col.doc(r.id).delete()));}
+function start(){
+ if(!window.firebase){el('msg').textContent='تعذّر الاتصال. تحقق من الإنترنت.';return;}
+ firebase.initializeApp({apiKey:"AIzaSyBqXnL1b7cvqakKJIJi2a6Xu_wVhJTp8dM",authDomain:"p2p-profits.firebaseapp.com",projectId:"p2p-profits",storageBucket:"p2p-profits.firebasestorage.app",messagingSenderId:"17129464014",appId:"1:17129464014:web:62623dbc7f4870c3b3709f"});
+ const auth=firebase.auth(),db=firebase.firestore();let stop=null;
+ const say=t=>el('msg').textContent=t;
+ const fail=e=>say('⚠️ '+({'auth/invalid-email':'الإيميل غير صحيح.','auth/email-already-in-use':'هذا الإيميل مسجل، اضغط دخول أو «نسيت كلمة السر».','auth/weak-password':'كلمة السر قصيرة.','auth/invalid-credential':'الإيميل أو كلمة السر خطأ.'}[e.code]||e.code));
+ el('inBtn').onclick=()=>auth.signInWithEmailAndPassword(el('email').value.trim(),el('pass').value).catch(fail);
+ el('upBtn').onclick=()=>auth.createUserWithEmailAndPassword(el('email').value.trim(),el('pass').value).catch(fail);
+ el('resetBtn').onclick=()=>auth.sendPasswordResetEmail(el('email').value.trim()).then(()=>say('أرسلنا رابطاً إلى إيميلك إن كان مسجلاً.')).catch(fail);
+ auth.onAuthStateChanged(u=>{
+  if(stop){stop();stop=null;}
+  col=null;records=[];REF=0.940;el('referencePrice').value=REF.toFixed(3);el('addBtn').disabled=true;render();
+  el('login').style.display=u?'none':'flex';
+  if(!u){say('ادخل بإيميلك أو أنشئ حساباً.');el('pass').value='';return;}
+  col=db.collection('users').doc(u.uid).collection('ops');
+  stop=col.onSnapshot(snap=>{
+   const list=[];
+   snap.docs.forEach(d=>{if(d.id==='settings'){REF=Number(d.data().ref)||REF;el('referencePrice').value=REF.toFixed(3);}else list.push({...d.data(),id:d.id});});
+   records=list.sort((a,b)=>b.id.localeCompare(a.id));
+   el('addBtn').disabled=false;el('sync').textContent='✓ متصل: '+u.email;render();
+  },()=>{el('sync').textContent='⚠️ تعذّر تحميل البيانات. تحقق من قواعد الحماية.';});
+ });
+}
+el('file').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f||!col)return;
+ try{const list=JSON.parse(await f.text());list.forEach(r=>put(r));el('toast').textContent='تم استيراد '+list.length+' عملية.';}
+ catch(err){el('toast').textContent='ملف غير صالح.';}
+ e.target.value='';
+});
+start();
+</script>
+</body>
+</html>
