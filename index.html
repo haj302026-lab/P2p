@@ -340,7 +340,7 @@ function render(){
   const y=new Date();y.setDate(y.getDate()-1);
   const sum=document.createElement('small');sum.dir='ltr';sum.textContent=fmt(dayTotal);if(dayTotal<-0.005)sum.className='neg';
   const name=document.createElement('span');name.textContent=day===today?'اليوم':day===localDayKey(y)?'أمس':day==='unknown'?'سابقة':dayLabel(day).slice(0,5);
-  tab.append(sum,name);
+  tab.append(name,sum);
   if(day===today){el('topTodayDz').textContent=dzd(dayTotal);const t=el('topToday');t.textContent=fmt(dayTotal)+' USDT';t.classList.toggle('neg',dayTotal<-0.005);}
   tab.onclick=()=>{currentDay=day;markDay(day);showDay(day,true);};tabs.appendChild(tab);
   const page=document.createElement('div');page.className='day-page';page.dataset.day=day;
