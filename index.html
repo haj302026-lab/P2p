@@ -135,6 +135,21 @@ button:disabled{opacity:.5}
 .field.auto input{background:#f1eafe;border:2px dashed #7c3aed}
 .field.auto label::after{content:" ✓ محسوب";color:#6d28d9;font-size:12px}
 .field.auto:has(#usdt) label::after{content:none}
+#topbar .tb{display:flex;flex-direction:column;align-items:center}#topbar .tb small{font-size:11px;font-weight:400}#topbar strong{font-size:19px;white-space:nowrap}#topbar{gap:4px;padding-inline:10px}.tbname{font-size:13px;opacity:.8}
+#topbar strong.neg{color:#ff9b9b}
+#dayTabs button small{display:block;font-size:12px;font-weight:700}#dayTabs button small.neg{color:#c53030}#dayTabs button.on small{color:inherit}
+#dayTabs{gap:8px}#dayTabs button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:92px;padding:8px;border-radius:14px}
+#dayTabs button small{font-size:15px;line-height:1;padding:6px 10px;border-radius:9px;border:1.5px solid #16976a;background:#e3f5ec;color:#0f6b4b}
+#dayTabs button small.neg,#dayTabs button.on small.neg{border-color:#c53030;background:#fbe3e3;color:#c53030}
+#dayTabs button.on small:not(.neg){background:#e3f5ec;color:#0f6b4b;border-color:#e3f5ec}
+#topbar .dzd{font-size:12px;font-weight:400;opacity:.65}
+#topbar strong{white-space:nowrap;font-size:19px}
+#topbar #dzdRate{width:52px;min-height:0;display:inline-block;padding:2px;margin:0 2px;font-size:13px;font-weight:700;text-align:center;color:#ffd666;background:transparent;border:1px dashed #ffd666;border-radius:6px}
+#topbar .tbname{align-self:flex-start;margin-top:-6px;font-size:12px}
+#topbar .tbname small{font-size:9px!important;opacity:.9}
+#topbar #dzdRate{width:34px;height:auto;padding:0;margin:0 1px;font-size:10px;line-height:14px;border-width:1px;border-radius:4px}
+#topbar #dzdRate{width:24px;min-width:0;padding:0;text-align:center;-moz-appearance:textfield;appearance:textfield}
+#topbar #dzdRate::-webkit-inner-spin-button,#topbar #dzdRate::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 </style>
 </head>
 <body>
@@ -149,7 +164,7 @@ button:disabled{opacity:.5}
 <p class="note" id="msg">جارٍ الاتصال…</p>
 </form></div>
 <div id="badge" style="display:none;position:sticky;top:0;z-index:6;text-align:center;padding:6px;font-weight:700;font-size:14px"></div>
-<div id="topbar"><span>دفتر P2P<small style="display:block;font-size:11px;font-weight:400">إجمالي كل الأيام</small></span><strong id="topTotal" dir="ltr">0 USDT</strong></div>
+<div id="topbar"><span class="tb"><small>إجمالي كل الأيام</small><strong id="topTotal" dir="ltr">0 USDT</strong><span class="dzd" id="topTotalDz">0 دج</span></span><b class="tbname" style="text-align:center"><small dir="ltr" style="display:block;font-size:10px;font-weight:600;color:#ffd666;white-space:nowrap">1 USDT = <input id="dzdRate" type="number" inputmode="decimal" min="1" step="0.5" value="265" aria-label="سعر الدينار"> DZD</small>دفتر P2P</b><span class="tb"><small>إجمالي اليوم</small><strong id="topToday" dir="ltr">0 USDT</strong><span class="dzd" id="topTodayDz">0 دج</span></span></div>
 <main>
 <details class="card"><summary style="font-weight:700">👤 حسابي</summary>
 <p id="me" dir="ltr" style="text-align:center"></p>
@@ -228,7 +243,7 @@ button:disabled{opacity:.5}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-let REF=0.940, col=null, editing=null;
+let REF=0.940, DZD_RATE=265, col=null, editing=null;
 let type='buy', records=[];
 const fmt=n=>{const v=Number(n).toFixed(2).replace(/\.00$/,'');return v==='-0'?'0':v;};
 const el=id=>document.getElementById(id);
@@ -260,10 +275,15 @@ function showPreview(){
 }
 ['amount','price','usdt'].forEach(id=>el(id).addEventListener('input',()=>{syncPair(id);showPreview();}));
 el('referencePrice').value=REF.toFixed(3);
+el('dzdRate').addEventListener('change',()=>{
+ const next=Number(el('dzdRate').value);
+ if(!(next>0)){el('dzdRate').value=DZD_RATE;return;}
+ DZD_RATE=next;if(col)write(col.doc('settings').set({ref:REF,dzd:DZD_RATE}));render();
+});
 el('referencePrice').addEventListener('change',()=>{
  const next=Number(el('referencePrice').value);
  if(!(next>0)){el('referencePrice').value=REF.toFixed(3);el('toast').textContent='أدخل سعرًا مرجعيًا أكبر من صفر.';return;}
- REF=next;if(col)write(col.doc('settings').set({ref:REF}));
+ REF=next;if(col)write(col.doc('settings').set({ref:REF,dzd:DZD_RATE}));
  showPreview();
  el('toast').textContent='تم تحديث السعر المرجعي. سيطبَّق على العمليات الجديدة فقط.';
 });
@@ -306,6 +326,7 @@ function markDay(key){
  el('dayTabs').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===key);if(b.dataset.tab===key){const t=el('dayTabs');t.scrollBy(b.getBoundingClientRect().left-t.getBoundingClientRect().left-(t.clientWidth-b.offsetWidth)/2,0);}});
 }
 let currentDay=localDayKey();
+const dzd=v=>'\u2066'+Math.round(v*DZD_RATE)+'\u2069 دج';
 function render(){
  const host=el('dailyRecords'),tabs=el('dayTabs');host.innerHTML='';tabs.innerHTML='';
  const today=localDayKey(),groups=new Map([[today,[]]]);
@@ -316,7 +337,11 @@ function render(){
  for(const day of days){
   const items=groups.get(day);let dayTotal=0;items.forEach(r=>{dayTotal+=Number(r.benefit)||0;});grandTotal+=dayTotal;
   const tab=document.createElement('button');tab.type='button';tab.dataset.tab=day;
-  tab.textContent=day===today?'اليوم':day==='unknown'?'سابقة':dayLabel(day).slice(0,5);
+  const y=new Date();y.setDate(y.getDate()-1);
+  const sum=document.createElement('small');sum.dir='ltr';sum.textContent=fmt(dayTotal);if(dayTotal<-0.005)sum.className='neg';
+  const name=document.createElement('span');name.textContent=day===today?'اليوم':day===localDayKey(y)?'أمس':day==='unknown'?'سابقة':dayLabel(day).slice(0,5);
+  tab.append(sum,name);
+  if(day===today){el('topTodayDz').textContent=dzd(dayTotal);const t=el('topToday');t.textContent=fmt(dayTotal)+' USDT';t.classList.toggle('neg',dayTotal<-0.005);}
   tab.onclick=()=>{currentDay=day;markDay(day);showDay(day,true);};tabs.appendChild(tab);
   const page=document.createElement('div');page.className='day-page';page.dataset.day=day;
   const heading=document.createElement('div');heading.className='day-heading';
@@ -341,6 +366,8 @@ ${r.note?`<div style="padding:6px 10px;border-top:1px solid #ddd;font-size:14px;
  }
  el('empty').style.display='none';
  el('total').textContent=el('bottomTotal').textContent=el('topTotal').textContent=fmt(grandTotal)+' USDT';
+ el('topTotal').classList.toggle('neg',grandTotal<-0.005);
+ el('topTotalDz').textContent=dzd(grandTotal);
  el('dayCount').textContent=[...groups.values()].filter(x=>x.length).length;
  if(!groups.has(currentDay))currentDay=today;
  markDay(currentDay);showDay(currentDay,false);
@@ -366,13 +393,13 @@ function start(){
  auth.onAuthStateChanged(u=>{
   el('me').textContent=u?u.email:'';el('pwMsg').textContent='';
   if(stop){stop();stop=null;}
-  col=null;records=[];unsent=false;failed=false;badge();REF=0.940;el('referencePrice').value=REF.toFixed(3);el('addBtn').disabled=true;render();
+  col=null;records=[];unsent=false;failed=false;badge();REF=0.940;DZD_RATE=265;el('dzdRate').value=DZD_RATE;el('referencePrice').value=REF.toFixed(3);el('addBtn').disabled=true;render();
   el('login').style.display=u?'none':'flex';
   if(!u){say('ادخل بإيميلك أو أنشئ حساباً.');el('pass').value='';return;}
   col=db.collection('users').doc(u.uid).collection('ops');
   stop=col.onSnapshot({includeMetadataChanges:true},snap=>{unsent=snap.metadata.hasPendingWrites;
    const list=[];
-   snap.docs.forEach(d=>{if(d.id==='settings'){REF=Number(d.data().ref)||REF;el('referencePrice').value=REF.toFixed(3);}else list.push({...d.data(),id:d.id});});
+   snap.docs.forEach(d=>{if(d.id==='settings'){REF=Number(d.data().ref)||REF;DZD_RATE=Number(d.data().dzd)||DZD_RATE;el('dzdRate').value=DZD_RATE;el('referencePrice').value=REF.toFixed(3);}else list.push({...d.data(),id:d.id});});
    records=list.sort((a,b)=>b.id.localeCompare(a.id));
    el('addBtn').disabled=false;el('sync').textContent='✓ متصل: '+u.email;render();badge();
   },()=>{el('sync').textContent='⚠️ تعذّر تحميل البيانات. تحقق من قواعد الحماية.';});
