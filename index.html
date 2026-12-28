@@ -154,6 +154,9 @@ button:disabled{opacity:.5}
 #taxBox{grid-column:1/-1}.taxrow{display:flex;gap:8px}.taxrow input{flex:1;min-width:0}.taxrow button{width:auto;white-space:nowrap;margin:0;padding:0 16px;border:1.5px solid #c2410c;border-radius:10px;background:#fff1e6;color:#c2410c;font-weight:700}
 .taxline{padding:4px 10px;border-top:1px solid #ddd;font-size:14px;color:#c2410c;text-align:center}
 #topbar{justify-content:space-between}#topbar .tbname{align-self:center;margin-top:0}
+#dayTabs button>span{font-weight:800;font-size:16px}
+#dayTabs button em{font-weight:300;opacity:.85}#topbar .dzd{font-weight:300;opacity:.85;font-size:14px}
+#dayTabs button em b,#topbar .dzd b{font-weight:900}
 </style>
 </head>
 <body>
@@ -329,7 +332,7 @@ function markDay(key){
  el('dayTabs').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===key);if(b.dataset.tab===key){const t=el('dayTabs');t.scrollBy(b.getBoundingClientRect().left-t.getBoundingClientRect().left-(t.clientWidth-b.offsetWidth)/2,0);}});
 }
 let currentDay=localDayKey();
-const dzd=v=>'\u2066'+Math.round(v*DZD_RATE)+'\u2069 دج';
+const dzd=v=>'<bdi dir="ltr">'+String(Math.round(v*DZD_RATE)).replace(/(\d+)(\d{3})$/,'<b>$1</b>$2')+'</bdi> دج';
 function render(){
  const host=el('dailyRecords'),tabs=el('dayTabs');host.innerHTML='';tabs.innerHTML='';
  const today=localDayKey(),groups=new Map([[today,[]]]);
@@ -343,7 +346,7 @@ function render(){
   const y=new Date();y.setDate(y.getDate()-1);
   const sum=document.createElement('small');sum.dir='ltr';sum.textContent=fmt(dayTotal);if(dayTotal<-0.005)sum.className='neg';
   const name=document.createElement('span');name.textContent=day===today?'اليوم':day===localDayKey(y)?'أمس':day==='unknown'?'سابقة':dayLabel(day).slice(0,5);
-  const dz=document.createElement('em');dz.textContent=dzd(dayTotal);tab.append(name,sum,dz);
+  const dz=document.createElement('em');dz.innerHTML=dzd(dayTotal);tab.append(name,sum,dz);
   if(day===today){}
   tab.onclick=()=>{currentDay=day;markDay(day);showDay(day,true);};tabs.appendChild(tab);
   const page=document.createElement('div');page.className='day-page';page.dataset.day=day;
@@ -370,7 +373,7 @@ ${r.tax>0?`<div class="taxline">تاكس ${fmt(r.tax)} € = <span dir="ltr">−
  el('empty').style.display='none';
  el('total').textContent=el('bottomTotal').textContent=el('topTotal').textContent=fmt(grandTotal)+' USDT';
  el('topTotal').classList.toggle('neg',grandTotal<-0.005);
- el('topTotalDz').textContent=dzd(grandTotal);
+ el('topTotalDz').innerHTML=dzd(grandTotal);
  el('dayCount').textContent=[...groups.values()].filter(x=>x.length).length;
  if(!groups.has(currentDay))currentDay=today;
  markDay(currentDay);showDay(currentDay,false);
