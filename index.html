@@ -150,6 +150,10 @@ button:disabled{opacity:.5}
 #topbar #dzdRate{width:34px;height:auto;padding:0;margin:0 1px;font-size:10px;line-height:14px;border-width:1px;border-radius:4px}
 #topbar #dzdRate{width:24px;min-width:0;padding:0;text-align:center;-moz-appearance:textfield;appearance:textfield}
 #topbar #dzdRate::-webkit-inner-spin-button,#topbar #dzdRate::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#dayTabs button em{font-style:normal;font-size:12px;opacity:.7}
+#taxBox{grid-column:1/-1}.taxrow{display:flex;gap:8px}.taxrow input{flex:1;min-width:0}.taxrow button{width:auto;white-space:nowrap;margin:0;padding:0 16px;border:1.5px solid #c2410c;border-radius:10px;background:#fff1e6;color:#c2410c;font-weight:700}
+.taxline{padding:4px 10px;border-top:1px solid #ddd;font-size:14px;color:#c2410c;text-align:center}
+#topbar{justify-content:space-between}#topbar .tbname{align-self:center;margin-top:0}
 </style>
 </head>
 <body>
@@ -164,7 +168,7 @@ button:disabled{opacity:.5}
 <p class="note" id="msg">جارٍ الاتصال…</p>
 </form></div>
 <div id="badge" style="display:none;position:sticky;top:0;z-index:6;text-align:center;padding:6px;font-weight:700;font-size:14px"></div>
-<div id="topbar"><span class="tb"><small>إجمالي كل الأيام</small><strong id="topTotal" dir="ltr">0 USDT</strong><span class="dzd" id="topTotalDz">0 دج</span></span><b class="tbname" style="text-align:center"><small dir="ltr" style="display:block;font-size:10px;font-weight:600;color:#ffd666;white-space:nowrap">1 USDT = <input id="dzdRate" type="number" inputmode="decimal" min="1" step="0.5" value="265" aria-label="سعر الدينار"> DZD</small>دفتر P2P</b><span class="tb"><small>إجمالي اليوم</small><strong id="topToday" dir="ltr">0 USDT</strong><span class="dzd" id="topTodayDz">0 دج</span></span></div>
+<div id="topbar"><span class="tb"><small>إجمالي كل الأيام</small><strong id="topTotal" dir="ltr">0 USDT</strong><span class="dzd" id="topTotalDz">0 دج</span></span><b class="tbname" style="text-align:center"><small dir="ltr" style="display:block;font-size:10px;font-weight:600;color:#ffd666;white-space:nowrap">1 USDT = <input id="dzdRate" type="number" inputmode="decimal" min="1" step="0.5" value="265" aria-label="سعر الدينار"> DZD</small>دفتر P2P</b></div>
 <main>
 <details class="card"><summary style="font-weight:700">👤 حسابي</summary>
 <p id="me" dir="ltr" style="text-align:center"></p>
@@ -202,8 +206,7 @@ button:disabled{opacity:.5}
     </div>
     <div class="field">
       <label for="price">السعر <b class="hint">(سعر التحويل)</b></label>
-      <input id="price" type="number" inputmode="decimal" min="0" step="0.001" placeholder="مثال: 0.969"></div><div class="field"><label for="usdt">كمية <b class="hint" dir="ltr">USDT</b></label><input id="usdt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="مثال: 258">
-    </div>
+      <input id="price" type="number" inputmode="decimal" min="0" step="0.001" placeholder="مثال: 0.969"></div><div class="field"><label for="usdt">كمية <b class="hint" dir="ltr">USDT</b></label><input id="usdt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="مثال: 258"></div><div class="field" id="taxBox"><label for="tax">تاكس € <b class="hint">(اختياري)</b></label><div class="taxrow"><input id="tax" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"><button type="button" onclick="el('tax').value='0.3';showPreview()">0.3 €</button></div></div>
   </div>
   <div style="margin-top:13px"><label for="note">ملاحظة (اختياري)</label>
    <div style="position:relative"><input id="note" type="text" placeholder=" "><span id="ph"><span id="phText">اشتريت من</span> <img id="phImg" alt="Binance"></span></div>
@@ -247,7 +250,7 @@ let REF=0.940, DZD_RATE=265, col=null, editing=null;
 let type='buy', records=[];
 const fmt=n=>{const v=Number(n).toFixed(2).replace(/\.00$/,'');return v==='-0'?'0':v;};
 const el=id=>document.getElementById(id);
-function setType(t){type=t;el('buyBtn').classList.toggle('active',t==='buy');el('sellBtn').classList.toggle('active',t==='sell');el('moveBtn').classList.toggle('active',t==='transfer');el('toast').textContent='';el('phText').textContent=t==='buy'?'اشتريت من':t==='sell'?'بعت من':'حوّلت من';}
+function setType(t){type=t;el('buyBtn').classList.toggle('active',t==='buy');el('sellBtn').classList.toggle('active',t==='sell');el('taxBox').style.display=t!=='transfer'?'':'none';if(t==='transfer')el('tax').value='';el('moveBtn').classList.toggle('active',t==='transfer');el('toast').textContent='';el('phText').textContent=t==='buy'?'اشتريت من':t==='sell'?'بعت من':'حوّلت من';}
 let typed=[],auto='';
 const getPrice=()=>auto==='price'?Number(el('amount').value)/Number(el('usdt').value):Number(el('price').value);
 function markAuto(){['amount','price','usdt'].forEach(id=>el(id).closest('.field').classList.toggle('auto',id===auto&&el(id).value!==''));}
@@ -257,23 +260,23 @@ function syncPair(id){typed=typed.filter(x=>x!==id);if(el(id).value!=='')typed.p
  if(auto){const a=Number(el('amount').value),p=Number(el('price').value),u=Number(el('usdt').value);
   const v=auto==='amount'?p*u:auto==='price'?a/u:a/p;el(auto).value=v>0&&isFinite(v)?String(+v.toFixed(auto==='price'?4:2)):'';}
  markAuto();}
-function calculate(amount,price,t,ref=REF){
+function calculate(amount,price,t,ref=REF,tax=0){
  const reference=amount/ref, actual=amount/price;
- const benefit=t!=='sell'?actual-reference:reference-actual;
- return {reference,actual,benefit};
+ const benefit=(t!=='sell'?actual-reference:reference-actual)-tax/ref;
+ return {reference,actual,benefit,tax};
 }
 function showPreview(){
  const amount=Number(el('amount').value),price=getPrice();
  if(!(amount>0&&price>0&&isFinite(price))){el('preview').hidden=true;return;}
- const c=calculate(amount,price,type);
+ const c=calculate(amount,price,type,editing?Number(editing.refPrice)||REF:REF,(type!=='transfer'&&Number(el('tax').value))||0);
  const first=type!=='sell'?c.actual:c.reference, second=type!=='sell'?c.reference:c.actual;
  el('steps').innerHTML=
  `<div class="step ref"><span class="n">1.</span> ${amount} ÷ ${REF.toFixed(3)} = ${fmt(c.reference)} USDT</div>`+
  `<div class="step actual"><span class="n">2.</span> ${amount} ÷ ${+price.toFixed(4)} = ${fmt(c.actual)} USDT</div>`+
- `<div class="step benefit"><span class="n">3.</span> <span class="${type!=='sell'?'r':'b'}">${fmt(first)}</span> − <span class="${type!=='sell'?'b':'r'}">${fmt(second)}</span> = <span class="${c.benefit>=0?'g':'r'}">${fmt(c.benefit)} USDT</span></div>`;
+ `<div class="step benefit"><span class="n">3.</span> <span class="${type!=='sell'?'r':'b'}">${fmt(first)}</span> − <span class="${type!=='sell'?'b':'r'}">${fmt(second)}</span>${c.tax>0?` − ${fmt(c.tax/(editing?Number(editing.refPrice)||REF:REF))} (تاكس)`:''} = <span class="${c.benefit>=0?'g':'r'}">${fmt(c.benefit)} USDT</span></div>`;
  el('preview').hidden=false;
 }
-['amount','price','usdt'].forEach(id=>el(id).addEventListener('input',()=>{syncPair(id);showPreview();}));
+['amount','price','usdt'].forEach(id=>el(id).addEventListener('input',()=>{syncPair(id);showPreview();}));el('tax').addEventListener('input',showPreview);
 el('referencePrice').value=REF.toFixed(3);
 el('dzdRate').addEventListener('change',()=>{
  const next=Number(el('dzdRate').value);
@@ -301,9 +304,9 @@ function addOperation(){
  const amount=Number(el('amount').value),price=getPrice();
  if(!(amount>0&&price>0&&isFinite(price))){el('toast').textContent='أدخل مبلغًا وسعرًا صحيحين.';return;}
  if(!col)return;
- if(editing){const r=editing,ref=Number(r.refPrice)||REF,c2=calculate(amount,price,type,ref);put({...r,type,amount,price,refPrice:ref,...c2,note:el('note').value.trim(),src});done('تم حفظ التعديل.');return;}
- const c=calculate(amount,price,type);
- put({id:'op_'+Date.now()+'_'+Math.floor(Math.random()*1e6),ts:Date.now(),src,note:el('note').value.trim(),type,amount,price,refPrice:REF,reference:c.reference,actual:c.actual,benefit:c.benefit,date:new Date().toLocaleString('ar-DZ'),dayKey:localDayKey()});
+ if(editing){const r=editing,ref=Number(r.refPrice)||REF,c2=calculate(amount,price,type,ref,Math.max(0,(type!=='transfer'&&Number(el('tax').value))||0));put({...r,type,amount,price,refPrice:ref,...c2,note:el('note').value.trim(),src});done('تم حفظ التعديل.');return;}
+ const c=calculate(amount,price,type,editing?Number(editing.refPrice)||REF:REF,(type!=='transfer'&&Number(el('tax').value))||0);
+ put({id:'op_'+Date.now()+'_'+Math.floor(Math.random()*1e6),ts:Date.now(),src,note:el('note').value.trim(),type,amount,price,refPrice:REF,reference:c.reference,actual:c.actual,benefit:c.benefit,tax:c.tax,date:new Date().toLocaleString('ar-DZ'),dayKey:localDayKey()});
  currentDay=localDayKey();done('تمت إضافة العملية.');
 }
 let pend=0,unsent=false,failed=false;
@@ -315,7 +318,7 @@ function write(p){pend++;badge();p.then(()=>{pend--;badge();}).catch(()=>{pend--
 addEventListener('online',badge);addEventListener('offline',badge);
 addEventListener('beforeunload',e=>{if(pend>0||unsent){e.preventDefault();e.returnValue='';}});
 function put(r){const {id,...data}=r;write(col.doc(id).set(data));}
-function done(msg){editing=null;el('addBtn').textContent='احسب وأضف إلى السجل';el('amount').value='';el('price').value='';el('usdt').value='';typed=[];auto='';markAuto();el('note').value='';setSrc('');el('preview').hidden=true;el('toast').textContent=msg;render();}
+function done(msg){editing=null;el('addBtn').textContent='احسب وأضف إلى السجل';el('amount').value='';el('price').value='';el('usdt').value='';el('tax').value='';typed=[];auto='';markAuto();el('note').value='';setSrc('');el('preview').hidden=true;el('toast').textContent=msg;render();}
 let armed=null;
 function twice(btn){if(armed===btn){armed=null;return true;}armed=btn;const t=btn.textContent;btn.textContent='اضغط مرة أخرى للتأكيد';setTimeout(()=>{if(armed===btn)armed=null;btn.textContent=t;},3000);return false;}
 function showDay(key,smooth){
@@ -340,8 +343,8 @@ function render(){
   const y=new Date();y.setDate(y.getDate()-1);
   const sum=document.createElement('small');sum.dir='ltr';sum.textContent=fmt(dayTotal);if(dayTotal<-0.005)sum.className='neg';
   const name=document.createElement('span');name.textContent=day===today?'اليوم':day===localDayKey(y)?'أمس':day==='unknown'?'سابقة':dayLabel(day).slice(0,5);
-  tab.append(name,sum);
-  if(day===today){el('topTodayDz').textContent=dzd(dayTotal);const t=el('topToday');t.textContent=fmt(dayTotal)+' USDT';t.classList.toggle('neg',dayTotal<-0.005);}
+  const dz=document.createElement('em');dz.textContent=dzd(dayTotal);tab.append(name,sum,dz);
+  if(day===today){}
   tab.onclick=()=>{currentDay=day;markDay(day);showDay(day,true);};tabs.appendChild(tab);
   const page=document.createElement('div');page.className='day-page';page.dataset.day=day;
   const heading=document.createElement('div');heading.className='day-heading';
@@ -360,7 +363,7 @@ function render(){
 <div class="op-body"><div><small>المبلغ €</small>${fmt(r.amount)}</div><div><small>السعر</small>${Number(r.price).toFixed(3)}</div>
 <div><small>المرجعي USDT</small><span class="hintline cb" dir="ltr">${fmt(r.amount)} ÷ ${ref.toFixed(3)}</span><span class="cb">${fmt(r.reference)}</span></div>
 <div><small>الفعلي USDT</small><span class="hintline cr" dir="ltr">${fmt(r.amount)} ÷ ${Number(r.price).toFixed(3)}</span><span class="cr">${fmt(r.actual)}</span></div></div>
-${r.note?`<div style="padding:6px 10px;border-top:1px solid #ddd;font-size:14px;font-weight:600;background:#fffbe6;color:#333">📝 ${esc(r.note)}</div>`:''}<div class="op-actions"><button type="button" data-edit="${r.id}">تعديل</button><button type="button" class="cr" data-del="${r.id}">حذف</button></div>`;
+${r.tax>0?`<div class="taxline">تاكس ${fmt(r.tax)} € = <span dir="ltr">−${fmt(r.tax/ref)} USDT</span></div>`:''}${r.note?`<div style="padding:6px 10px;border-top:1px solid #ddd;font-size:14px;font-weight:600;background:#fffbe6;color:#333">📝 ${esc(r.note)}</div>`:''}<div class="op-actions"><button type="button" data-edit="${r.id}">تعديل</button><button type="button" class="cr" data-del="${r.id}">حذف</button></div>`;
    page.appendChild(card);
   });
  }
@@ -376,7 +379,7 @@ ${r.note?`<div style="padding:6px 10px;border-top:1px solid #ddd;font-size:14px;
 }
 function editRecord(id){
  const r=records.find(x=>x.id===id);if(!r)return;
- editing=r;setType(r.type);el('amount').value=r.amount;el('price').value=r.price;el('usdt').value='';typed=['amount'];auto='';syncPair('price');el('note').value=r.note||'';setSrc(r.src||'');showPreview();
+ editing=r;setType(r.type);el('amount').value=r.amount;el('price').value=r.price;el('usdt').value='';typed=['amount'];auto='';syncPair('price');el('note').value=r.note||'';el('tax').value=r.tax||'';setSrc(r.src||'');showPreview();
  el('addBtn').textContent='حفظ التعديل';el('amount').scrollIntoView({block:'center'});
 }
 function clearAll(){if(!col||!records.length||!twice(el('clearBtn')))return;records.forEach(r=>write(col.doc(r.id).delete()));}
