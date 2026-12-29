@@ -157,6 +157,21 @@ button:disabled{opacity:.5}
 #dayTabs button>span{font-weight:800;font-size:16px}
 #dayTabs button em{font-weight:300;opacity:.85}#topbar .dzd{font-weight:300;opacity:.85;font-size:14px}
 #dayTabs button em b,#topbar .dzd b{font-weight:900}
+.op-time{font-size:12px;color:#4b5563;background:#fff;border-radius:8px;padding:2px 7px;white-space:nowrap}
+.op-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;padding:3px 2px}
+.op-grid>div+div{border-right:1px solid #e3e6ea}.op-grid small{display:block;font-size:11px;font-weight:400;color:#4b5563}
+.op-grid b{display:block;font-size:16px}.op-grid i{display:block;font-style:normal;font-weight:400;font-size:10px;white-space:nowrap}
+.op-foot{display:flex;align-items:center;gap:6px;padding:4px 8px;border-top:1px solid #ddd}
+.op-note{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}.op-note em{font-style:normal;color:#c2410c}
+.op-foot button{width:auto;min-height:0;margin:0;padding:4px 12px;font-size:12px;border:1px solid #c5cbd3;border-radius:8px;background:#fff}
+@media print{.op-foot button{display:none}}
+#dayTabs button em,#topbar .dzd{opacity:1;font-weight:500}
+#dayTabs button em{background:#eef2f7;border-radius:8px;padding:2px 8px;color:#17212f}
+#dayTabs button.on em{background:rgba(255,255,255,.16);color:#fff}
+#dayTabs button em b,#topbar .dzd b{font-weight:800;color:#1565d8}#dayTabs button.on em b,#topbar .dzd b{color:#ffd666}
+#topbar{gap:4px}#topbar .tb{flex:1}
+#topbar{padding-inline:6px}#topbar .tb{min-width:0}#topbar strong{font-size:16px}#topbar .tb small{white-space:nowrap}#topbar .tbname{flex:none}
+.op-type{font-size:16px;white-space:nowrap}.op-head .hintline{white-space:nowrap}.op-head{gap:4px}
 </style>
 </head>
 <body>
@@ -171,7 +186,7 @@ button:disabled{opacity:.5}
 <p class="note" id="msg">جارٍ الاتصال…</p>
 </form></div>
 <div id="badge" style="display:none;position:sticky;top:0;z-index:6;text-align:center;padding:6px;font-weight:700;font-size:14px"></div>
-<div id="topbar"><span class="tb"><small>إجمالي كل الأيام</small><strong id="topTotal" dir="ltr">0 USDT</strong><span class="dzd" id="topTotalDz">0 دج</span></span><b class="tbname" style="text-align:center"><small dir="ltr" style="display:block;font-size:10px;font-weight:600;color:#ffd666;white-space:nowrap">1 USDT = <input id="dzdRate" type="number" inputmode="decimal" min="1" step="0.5" value="265" aria-label="سعر الدينار"> DZD</small>دفتر P2P</b></div>
+<div id="topbar"><span class="tb"><small>إجمالي كل الأيام</small><strong id="topTotal" dir="ltr">0 USDT</strong><span class="dzd" id="topTotalDz">0 دج</span></span><b class="tbname" style="text-align:center"><small dir="ltr" style="display:block;font-size:10px;font-weight:600;color:#ffd666;white-space:nowrap">1 USDT = <input id="dzdRate" type="number" inputmode="decimal" min="1" step="0.5" value="265" aria-label="سعر الدينار"> DZD</small>دفتر P2P</b><span class="tb"><small id="avgLabel">المتوسط اليومي</small><strong id="topAvg" dir="ltr">0 USDT</strong><span class="dzd" id="topAvgDz">0 دج</span></span></div>
 <main>
 <details class="card"><summary style="font-weight:700">👤 حسابي</summary>
 <p id="me" dir="ltr" style="text-align:center"></p>
@@ -360,13 +375,15 @@ function render(){
    const ref=Number(r.refPrice)||Number(r.amount)/Number(r.reference);
    const first=buy?r.actual:r.reference,second=buy?r.reference:r.actual;
    const card=document.createElement('div');card.className='op '+(move?'op-move':buy?'op-buy':'op-sell');
-   card.innerHTML=`<div class="op-head"><span class="op-type">${items.length-i}. ${ICONS[r.src]?`${move?'حوّلت من':buy?'اشتريت من':'بعت من'} <img src="${ICONS[r.src]}" alt="${r.src}" style="width:20px;height:20px;vertical-align:middle">`:move?'تحويل':buy?'شراء':'بيع'}</span>
-<div dir="ltr"><div class="hintline"><span class="${buy?'cr':'cb'}">${fmt(first)}</span> − <span class="${buy?'cb':'cr'}">${fmt(second)}</span> = <span class="${loss?'cr':'cg'}">${fmt(r.benefit)}</span></div>
+   const when=Number(r.ts)||Number(String(r.id).split('_')[1])||0;
+   const time=when?new Date(when).toTimeString().slice(0,5):'';
+   card.innerHTML=`<div class="op-head"><span class="op-type">${items.length-i}. ${ICONS[r.src]?`${move?'حوّلت من':buy?'اشتريت من':'بعت من'} <img src="${ICONS[r.src]}" alt="${r.src}" style="width:20px;height:20px;vertical-align:middle">`:move?'تحويل':buy?'شراء':'بيع'}</span>${time?`<span class="op-time">🕓 ${time}</span>`:''}
+<div dir="ltr"><div class="hintline"><span class="${buy?'cr':'cb'}">${fmt(first)}</span> − <span class="${buy?'cb':'cr'}">${fmt(second)}</span>${r.tax>0?` − ${fmt(r.tax/ref)}`:''} = <span class="${loss?'cr':'cg'}">${fmt(r.benefit)}</span></div>
 <div class="op-result ${loss?'cr':'cg'}">${loss?'⚠️ ':r.benefit>0.005?'+':''}${fmt(r.benefit)} USDT</div></div></div>
-<div class="op-body"><div><small>المبلغ €</small>${fmt(r.amount)}</div><div><small>السعر</small>${Number(r.price).toFixed(3)}</div>
-<div><small>المرجعي USDT</small><span class="hintline cb" dir="ltr">${fmt(r.amount)} ÷ ${ref.toFixed(3)}</span><span class="cb">${fmt(r.reference)}</span></div>
-<div><small>الفعلي USDT</small><span class="hintline cr" dir="ltr">${fmt(r.amount)} ÷ ${Number(r.price).toFixed(3)}</span><span class="cr">${fmt(r.actual)}</span></div></div>
-${r.tax>0?`<div class="taxline">تاكس ${fmt(r.tax)} € = <span dir="ltr">−${fmt(r.tax/ref)} USDT</span></div>`:''}${r.note?`<div style="padding:6px 10px;border-top:1px solid #ddd;font-size:14px;font-weight:600;background:#fffbe6;color:#333">📝 ${esc(r.note)}</div>`:''}<div class="op-actions"><button type="button" data-edit="${r.id}">تعديل</button><button type="button" class="cr" data-del="${r.id}">حذف</button></div>`;
+<div class="op-grid"><div><small>المبلغ €</small><b>${fmt(r.amount)}</b></div><div><small>السعر</small><b>${Number(r.price).toFixed(3)}</b></div>
+<div><small>المرجعي</small><b class="cb">${fmt(r.reference)}</b><i class="cb" dir="ltr">${fmt(r.amount)} ÷ ${ref.toFixed(3)}</i></div>
+<div><small>الفعلي</small><b class="cr">${fmt(r.actual)}</b><i class="cr" dir="ltr">${fmt(r.amount)} ÷ ${Number(r.price).toFixed(3)}</i></div></div>
+<div class="op-foot"><span class="op-note">${r.tax>0?`<em>تاكس ${fmt(r.tax)} €</em> `:''}${r.note?`📝 ${esc(r.note)}`:''}</span><button type="button" data-edit="${r.id}">تعديل</button><button type="button" class="cr" data-del="${r.id}">حذف</button></div>`;
    page.appendChild(card);
   });
  }
@@ -374,6 +391,8 @@ ${r.tax>0?`<div class="taxline">تاكس ${fmt(r.tax)} € = <span dir="ltr">−
  el('total').textContent=el('bottomTotal').textContent=el('topTotal').textContent=fmt(grandTotal)+' USDT';
  el('topTotal').classList.toggle('neg',grandTotal<-0.005);
  el('topTotalDz').innerHTML=dzd(grandTotal);
+ const nDays=[...groups.values()].filter(x=>x.length).length,avg=nDays?grandTotal/nDays:0;
+ el('topAvg').textContent=fmt(avg)+' USDT';el('topAvg').classList.toggle('neg',avg<-0.005);el('topAvgDz').innerHTML=dzd(avg);
  el('dayCount').textContent=[...groups.values()].filter(x=>x.length).length;
  if(!groups.has(currentDay))currentDay=today;
  markDay(currentDay);showDay(currentDay,false);
