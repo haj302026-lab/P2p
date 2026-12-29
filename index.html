@@ -187,6 +187,12 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 .fields:has(#taxBox[style*="none"]){grid-template-columns:1fr 1fr!important}
 #taxBox input{font-size:16px}
 #dayTabs{align-items:stretch}#dayTabs button{flex:0 0 calc((100% - 16px)/3);min-width:0;box-sizing:border-box;padding:8px 2px;justify-content:space-between;white-space:nowrap}#dayTabs button em{padding:2px 4px;font-size:11px}
+/* fix: result box stays inside the card */
+.op-head{flex-wrap:wrap}
+.op-head>div{margin-right:auto;max-width:100%;background:#fff;border-radius:10px;padding:3px 10px;text-align:left}
+.op-head .hintline{white-space:normal}
+.op-result{white-space:nowrap}
+.op-result.cg{color:#078a4c}
 </style>
 </head>
 <body>
