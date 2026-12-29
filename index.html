@@ -193,6 +193,17 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 .op-head .hintline{white-space:normal}
 .op-result{white-space:nowrap}
 .op-result.cg{color:#078a4c}
+/* confirm box and trash */
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:#0b1b2bb3}
+.modal.open{display:flex}
+#confirmBox{z-index:17}#trashBox{z-index:15}
+.sheet{width:100%;max-width:360px;max-height:80vh;overflow-y:auto;background:#fff;border-radius:16px;padding:18px;text-align:center}
+.sheet p{margin:0 0 14px;font-weight:700}
+.sheet .row{display:flex;gap:8px}.sheet button{flex:1;padding:11px;border-radius:10px;border:1px solid #c5cbd3;background:#fff;font-weight:700;color:#17212f}
+.sheet button.danger{background:#c33434;border-color:#c33434;color:#fff}
+.titem{border:1px solid #d5dee8;border-radius:12px;padding:10px;margin-bottom:10px}
+.titem small{display:block;color:#68788a;margin:4px 0 8px}
+@media print{.modal{display:none!important}}
 </style>
 </head>
 <body>
@@ -277,10 +288,13 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
     <button class="secondary" onclick="el('file').click()">استيراد</button>
     <input type="file" id="file" accept=".json" hidden>
     <button class="secondary" id="clearBtn" onclick="clearAll()">حذف جميع العمليات</button>
+      <button class="secondary" id="trashBtn" onclick="openTrash()">🗑️ سلة المهملات</button>
   </div>
 </section>
 <p class="note" id="sync">جارٍ تحميل بياناتك…</p>
 </main>
+<div class="modal" id="trashBox"><div class="sheet"><p>🗑️ سلة المهملات</p><small class="note">تُحذف العمليات نهائياً بعد 48 ساعة.</small><div id="trashList" style="margin:12px 0"></div><div class="row"><button type="button" onclick="el('trashBox').classList.remove('open')">إغلاق</button></div></div></div>
+<div class="modal" id="confirmBox" role="dialog" aria-modal="true"><div class="sheet"><p id="confirmText"></p><div class="row"><button type="button" class="danger" id="confirmYes">نعم، احذف</button><button type="button" id="confirmNo">إلغاء</button></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -420,7 +434,7 @@ function render(){
  el('dayCount').textContent=[...groups.values()].filter(x=>x.length).length;
  if(!groups.has(currentDay))currentDay=today;
  markDay(currentDay);showDay(currentDay,false);
- host.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(col&&twice(b))write(col.doc(b.dataset.del).delete());});
+ host.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>ask('هل أنت متأكد من حذف هذه العملية؟',()=>toTrash(b.dataset.del)));
  host.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editRecord(b.dataset.edit));
 }
 function editRecord(id){
@@ -428,7 +442,26 @@ function editRecord(id){
  editing=r;setType(r.type);el('amount').value=r.amount;el('price').value=r.price;el('usdt').value='';typed=['amount'];auto='';syncPair('price');el('note').value=r.note||'';el('tax').value=r.tax||'';setSrc(r.src||'');showPreview();
  el('addBtn').textContent='حفظ التعديل';el('amount').scrollIntoView({block:'center'});
 }
-function clearAll(){if(!col||!records.length||!twice(el('clearBtn')))return;records.forEach(r=>write(col.doc(r.id).delete()));}
+function clearAll(){if(!col||!records.length)return;const ids=records.map(r=>r.id);ask('هل أنت متأكد من حذف جميع العمليات ('+ids.length+')؟',()=>ids.forEach(toTrash));}
+const TRASH_MS=48*60*60*1000;let trash=[],fresh=false;
+function ask(text,yes){el('confirmText').textContent=text;el('confirmBox').classList.add('open');
+ const close=()=>el('confirmBox').classList.remove('open');
+ el('confirmNo').onclick=close;el('confirmYes').onclick=()=>{close();yes();};}
+function toTrash(id){const r=records.find(x=>x.id===id);if(!col||!r)return;if(editing&&editing.id===id)done('');put({...r,deletedAt:Date.now()});}
+function restore(id){const r=trash.find(x=>x.id===id);if(!col||!r)return;const {deletedAt,...keep}=r;put(keep);}
+function purge(){if(!col||!fresh)return;trash.filter(r=>Date.now()-r.deletedAt>=TRASH_MS).forEach(r=>write(col.doc(r.id).delete()));}
+function openTrash(){renderTrash();el('trashBox').classList.add('open');}
+function renderTrash(){const list=trash.filter(r=>Date.now()-r.deletedAt<TRASH_MS).sort((a,b)=>b.deletedAt-a.deletedAt);
+ el('trashBtn').textContent='🗑️ سلة المهملات ('+list.length+')';
+ const box=el('trashList');box.innerHTML=list.length?'':'<p class="note">السلة فارغة.</p>';
+ list.forEach(r=>{const d=document.createElement('div');d.className='titem';
+  const name=r.type==='sell'?'بيع':r.type==='transfer'?'تحويل':'شراء';
+  const left=Math.ceil((TRASH_MS-(Date.now()-r.deletedAt))/3600000);
+  d.innerHTML=`<b>${name} <bdi dir="ltr">${fmt(r.amount)} €</bdi> · <bdi dir="ltr">${fmt(r.benefit)} USDT</bdi></b><small>${dayLabel(recordDayKey(r))} · الوقت المتبقي بالساعات: ${left}</small><div class="row"><button type="button">↩️ استرجاع</button><button type="button" class="danger">حذف نهائي</button></div>`;
+  const [a,b]=d.querySelectorAll('button');a.onclick=()=>restore(r.id);
+  b.onclick=()=>ask('حذف نهائي؟ لا يمكن استرجاعها بعد ذلك.',()=>write(col.doc(r.id).delete()));
+  box.appendChild(d);});}
+setInterval(()=>{purge();renderTrash();},60000);
 function start(){
  if(!window.firebase){el('msg').textContent='تعذّر الاتصال. تحقق من الإنترنت.';return;}
  firebase.initializeApp({apiKey:"AIzaSyBqXnL1b7cvqakKJIJi2a6Xu_wVhJTp8dM",authDomain:"p2p-profits.firebaseapp.com",projectId:"p2p-profits",storageBucket:"p2p-profits.firebasestorage.app",messagingSenderId:"17129464014",appId:"1:17129464014:web:62623dbc7f4870c3b3709f"});
@@ -442,14 +475,14 @@ function start(){
  auth.onAuthStateChanged(u=>{
   el('me').textContent=u?u.email:'';el('pwMsg').textContent='';
   if(stop){stop();stop=null;}
-  col=null;records=[];unsent=false;failed=false;badge();REF=0.940;DZD_RATE=265;el('dzdRate').value=DZD_RATE;el('referencePrice').value=REF.toFixed(3);el('addBtn').disabled=true;render();
+  col=null;records=[];trash=[];fresh=false;el('trashBox').classList.remove('open');el('confirmBox').classList.remove('open');renderTrash();unsent=false;failed=false;badge();REF=0.940;DZD_RATE=265;el('dzdRate').value=DZD_RATE;el('referencePrice').value=REF.toFixed(3);el('addBtn').disabled=true;render();
   el('login').style.display=u?'none':'flex';
   if(!u){say('ادخل بإيميلك أو أنشئ حساباً.');el('pass').value='';return;}
   col=db.collection('users').doc(u.uid).collection('ops');
   stop=col.onSnapshot({includeMetadataChanges:true},snap=>{unsent=snap.metadata.hasPendingWrites;
    const list=[];
    snap.docs.forEach(d=>{if(d.id==='settings'){REF=Number(d.data().ref)||REF;DZD_RATE=Number(d.data().dzd)||DZD_RATE;el('dzdRate').value=DZD_RATE;el('referencePrice').value=REF.toFixed(3);}else list.push({...d.data(),id:d.id});});
-   records=list.sort((a,b)=>b.id.localeCompare(a.id));
+   list.sort((a,b)=>b.id.localeCompare(a.id));records=list.filter(r=>!r.deletedAt);trash=list.filter(r=>r.deletedAt);fresh=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;purge();renderTrash();
    el('addBtn').disabled=false;el('sync').textContent='✓ متصل: '+u.email;render();badge();
   },()=>{el('sync').textContent='⚠️ تعذّر تحميل البيانات. تحقق من قواعد الحماية.';});
  });
