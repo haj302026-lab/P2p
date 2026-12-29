@@ -223,6 +223,19 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 #eurEdit{border:1px solid #c5cbd3;background:#fff;border-radius:8px;padding:6px 12px}
 #eurInput{width:100%;margin-bottom:8px}
 @media print{#eurCard{display:none}}
+/* red missing fields */
+.field.miss input{border:2px solid #d92d2d!important;background:#fff5f5}
+.missmsg{color:#d92d2d;font-size:12px;font-weight:700;text-align:center;margin-top:4px}
+.missmsg::before{content:"🔴 "}
+.type-switch.miss{border:2px solid #d92d2d;border-radius:12px;padding:6px}
+/* reference price inside the form */
+#refBox{grid-column:1/-1!important}
+.fields>#refBox label{min-height:0!important;text-align:start!important}
+.refrow{display:flex;gap:8px}.refrow input{flex:1;min-width:0}
+.refrow button{border:1px solid #7c3aed;background:#f1ebfe;color:#6d28d9;border-radius:10px;padding:0 12px;font-weight:700}
+/* sync message */
+#syncMsg{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:12;display:none;padding:12px;border-radius:12px;text-align:center;font-weight:700;box-shadow:0 4px 14px #0004}
+@media print{#syncMsg{display:none!important}}
 </style>
 </head>
 <body>
@@ -250,15 +263,6 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 </header>
 <div id="eurCard"><div class="eur-row"><span>💶 رصيد اليورو</span><button type="button" id="eurSwitch" role="switch" aria-checked="false" aria-label="رصيد اليورو" onclick="toggleEur()"></button></div>
 <div id="eurBody" hidden><div class="eur-row"><b id="eurValue" dir="ltr"></b><button type="button" id="eurEdit" onclick="editEur()">تعديل الرصيد</button></div></div></div>
-
-<section class="card">
-  <h2>السعر المرجعي</h2>
-  <div class="field">
-    <label for="referencePrice">السعر المرجعي <b class="hint">(سعر نشر التحويل)</b></label>
-    <input id="referencePrice" type="number" inputmode="decimal" min="0.000001" step="0.001" value="0.940">
-  </div>
-  <p class="note">تغيير السعر المرجعي يؤثر على العمليات الجديدة فقط، ولا يغيّر العمليات المسجلة سابقًا.</p>
-</section>
 
 <section class="card">
   <h2>إضافة عملية جديدة</h2>
@@ -313,7 +317,10 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
   </div>
 </section>
 <p class="note" id="sync">جارٍ تحميل بياناتك…</p>
+<div class="field" id="refBox"><label for="referencePrice">السعر المرجعي <b class="hint">(سعر نشر التحويل)</b></label><div class="refrow"><input id="referencePrice" type="number" inputmode="decimal" min="0.000001" step="0.001" placeholder="فارغ"><button type="button" id="refQuick" onclick="useQuick()" dir="ltr">0.940</button><button type="button" aria-label="تغيير رقم الزر" onclick="editQuick()">✏️</button></div></div>
 </main>
+<div id="syncMsg" role="status"></div>
+<div class="modal" id="refEdit"><div class="sheet"><p>رقم الزر المختصر</p><input id="refNew" type="number" inputmode="decimal" step="0.001" style="width:100%;margin-bottom:8px"><div class="row"><button type="button" onclick="saveQuick()">حفظ</button><button type="button" onclick="el('refEdit').classList.remove('open')">إلغاء</button></div></div></div>
 <div class="modal" id="trashBox"><div class="sheet"><p>🗑️ سلة المهملات</p><small class="note">تُحذف العمليات نهائياً بعد 48 ساعة.</small><div id="trashList" style="margin:12px 0"></div><div class="row"><button type="button" onclick="el('trashBox').classList.remove('open')">إغلاق</button></div></div></div>
 <div class="modal" id="eurBox"><div class="sheet"><p>كم رصيدك الحالي باليورو؟</p><input id="eurInput" type="number" inputmode="decimal" step="0.01"><div class="row"><button type="button" onclick="saveEur()">حفظ</button><button type="button" onclick="el('eurBox').classList.remove('open')">إلغاء</button></div></div></div>
 <div class="modal" id="confirmBox" role="dialog" aria-modal="true"><div class="sheet"><p id="confirmText"></p><div class="row"><button type="button" class="danger" id="confirmYes">نعم، احذف</button><button type="button" id="confirmNo">إلغاء</button></div></div></div>
@@ -324,9 +331,28 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 let REF=0.940, DZD_RATE=265, col=null, editing=null;
 let type='', records=[];
 let eur={on:false,base:null,since:0};
-function missing(){const m=[];if(!(Number(el('amount').value)>0))m.push('المبلغ باليورو');const p=getPrice();if(!(p>0&&isFinite(p)))m.push('السعر');if(!(Number(el('referencePrice').value)>0))m.push('السعر المرجعي');return m;}
-function lockTypes(){const l=missing().length>0;['buyBtn','moveBtn','sellBtn'].forEach(id=>el(id).classList.toggle('locked',l));if(l&&type&&!editing)setType('');}
-function pickType(t){const m=missing();if(m.length){const msg='لم تملأ: '+m.join('، ');el('toast').textContent=msg;alert(msg);return false;}setType(t);showPreview();return true;}
+const val=id=>Number(el(id).value)>0;
+function missing(){const m={};const pair=['amount','price','usdt'],have=pair.filter(id=>id!==auto&&val(id));
+ if(!(val('amount')&&getPrice()>0&&isFinite(getPrice())))pair.filter(id=>!val(id)).forEach(id=>m[id]=have.length?'املأ إحدى هذه الخانات':'املأ خانتين من الثلاث');
+ if(!val('referencePrice'))m.referencePrice='يجب ملء هذه الخانة';return m;}
+let showMiss=false;
+function markMissing(){const m=showMiss?missing():{};['amount','price','usdt','referencePrice'].forEach(id=>{const f=el(id).closest('.field');f.classList.toggle('miss',!!m[id]);let t=f.querySelector('.missmsg');
+ if(m[id]){if(!t){t=document.createElement('div');t.className='missmsg';f.appendChild(t);}t.textContent=m[id];}else if(t)t.remove();});
+ if(showMiss&&!Object.keys(m).length){showMiss=false;el('toast').textContent='';}}
+function checkFields(){const m=missing(),ids=Object.keys(m);if(!ids.length)return true;showMiss=true;markMissing();el('toast').textContent='🔴 يجب ملء الخانات الحمراء';el(ids[0]).scrollIntoView({block:'center'});return false;}
+function lockTypes(){const l=Object.keys(missing()).length>0;['buyBtn','moveBtn','sellBtn'].forEach(id=>el(id).classList.toggle('locked',l));markMissing();}
+function pickType(t){if(!checkFields())return false;setType(t);el('buyBtn').parentNode.classList.remove('miss');showPreview();return true;}
+const curRef=()=>editing&&!val('referencePrice')?Number(editing.refPrice):Number(el('referencePrice').value);
+function useQuick(){el('referencePrice').value=REF.toFixed(3);showPreview();}
+function editQuick(){el('refNew').value=REF.toFixed(3);el('refEdit').classList.add('open');}
+function saveQuick(){const v=Number(el('refNew').value);if(!(v>0))return;REF=v;el('refQuick').textContent=REF.toFixed(3);el('refEdit').classList.remove('open');saveSettings();}
+let stale=false,syncTimer;
+function syncMsg(state){const b=el('syncMsg');clearTimeout(syncTimer);const t={wait:['⏳ لم يتم تحديث الأرصدة بعد، انتظر…','#fff1c2','#6b4e00'],ok:['✅ تم تحديث الأرصدة بنجاح','#d8f5e3','#0e6345'],off:['⚠️ لا يوجد اتصال، ما تراه قد يكون قديماً','#fde0e0','#a11f1f']}[state];
+ if(!t){b.style.display='none';return;}b.textContent=t[0];b.style.background=t[1];b.style.color=t[2];b.style.display='block';if(state==='ok')syncTimer=setTimeout(()=>b.style.display='none',3000);}
+function syncState(fromCache){if(fromCache){stale=true;syncMsg(navigator.onLine?'wait':'off');}else if(stale){stale=false;syncMsg('ok');}}
+function refresh(){if(!col)return;stale=true;if(!navigator.onLine){syncMsg('off');return;}syncMsg('wait');col.get({source:'server'}).then(()=>{stale=false;syncMsg('ok');}).catch(()=>syncMsg('off'));}
+addEventListener('offline',()=>{if(col){stale=true;syncMsg('off');}});addEventListener('online',refresh);
+let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>15000)refresh();});
 function saveSettings(){if(col)write(col.doc('settings').set({ref:REF,dzd:DZD_RATE,eur}));}
 function renderEur(){el('eurSwitch').setAttribute('aria-checked',String(eur.on));el('eurBody').hidden=!eur.on;
  if(!eur.on)return;const bal=records.filter(r=>Number(r.ts)>eur.since).reduce((v,r)=>v+(r.type==='sell'?Number(r.amount):r.type==='buy'?-Number(r.amount):0),Number(eur.base)||0);
@@ -353,29 +379,23 @@ function calculate(amount,price,t,ref=REF,tax=0){
 }
 function showPreview(){
  const amount=Number(el('amount').value),price=getPrice();
- lockTypes();if(!(type&&amount>0&&price>0&&isFinite(price))){el('preview').hidden=true;return;}
- const c=calculate(amount,price,type,editing?Number(editing.refPrice)||REF:REF,Number(el('tax').value)||0);
+ lockTypes();if(!(type&&amount>0&&price>0&&isFinite(price)&&curRef()>0)){el('preview').hidden=true;return;}
+ const c=calculate(amount,price,type,curRef(),Number(el('tax').value)||0);
  const first=type!=='sell'?c.actual:c.reference, second=type!=='sell'?c.reference:c.actual;
  el('steps').innerHTML=
- `<div class="step ref"><span class="n">1.</span> ${amount} ÷ ${REF.toFixed(3)} = ${fmt(c.reference)} USDT</div>`+
+ `<div class="step ref"><span class="n">1.</span> ${amount} ÷ ${curRef().toFixed(3)} = ${fmt(c.reference)} USDT</div>`+
  `<div class="step actual"><span class="n">2.</span> ${amount} ÷ ${+price.toFixed(4)} = ${fmt(c.actual)} USDT</div>`+
- `<div class="step benefit"><span class="n">3.</span> <span class="${type!=='sell'?'r':'b'}">${fmt(first)}</span> − <span class="${type!=='sell'?'b':'r'}">${fmt(second)}</span>${c.tax>0?` − ${fmt(c.tax/(editing?Number(editing.refPrice)||REF:REF))} (تاكس)`:''} = <span class="${c.benefit>=0?'g':'r'}">${fmt(c.benefit)} USDT</span></div>`;
+ `<div class="step benefit"><span class="n">3.</span> <span class="${type!=='sell'?'r':'b'}">${fmt(first)}</span> − <span class="${type!=='sell'?'b':'r'}">${fmt(second)}</span>${c.tax>0?` − ${fmt(c.tax/(curRef()))} (تاكس)`:''} = <span class="${c.benefit>=0?'g':'r'}">${fmt(c.benefit)} USDT</span></div>`;
  el('preview').hidden=false;
 }
 ['amount','price','usdt'].forEach(id=>el(id).addEventListener('input',()=>{syncPair(id);showPreview();}));el('tax').addEventListener('input',showPreview);
-el('referencePrice').value=REF.toFixed(3);
+el('refQuick').textContent=REF.toFixed(3);
 el('dzdRate').addEventListener('change',()=>{
  const next=Number(el('dzdRate').value);
  if(!(next>0)){el('dzdRate').value=DZD_RATE;return;}
  DZD_RATE=next;if(col)saveSettings();render();
 });
-el('referencePrice').addEventListener('change',()=>{
- const next=Number(el('referencePrice').value);
- if(!(next>0)){el('referencePrice').value=REF.toFixed(3);el('toast').textContent='أدخل سعرًا مرجعيًا أكبر من صفر.';return;}
- REF=next;saveSettings();
- showPreview();
- el('toast').textContent='تم تحديث السعر المرجعي. سيطبَّق على العمليات الجديدة فقط.';
-});
+el('referencePrice').addEventListener('input',showPreview);
 function localDayKey(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`;}
 function dayLabel(key){if(key==='unknown')return 'عمليات سابقة (تاريخ غير محدد)';const [y,m,d]=key.split('-');return `${d}/${m}/${y}`;}
 function recordDayKey(r){if(r.dayKey)return r.dayKey;const raw=String(r.date||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[‎‏‪-‮]/g,'');const match=raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(match)return `${match[3]}-${String(match[2]).padStart(2,'0')}-${String(match[1]).padStart(2,'0')}`;return 'unknown';}
@@ -391,12 +411,12 @@ el('phImg').src=ICONS.Binance;
 Object.keys(ICONS).forEach(k=>{const b=document.createElement('button');b.type='button';b.className='pick';b.dataset.s=k;b.setAttribute('aria-pressed','false');b.innerHTML=`<img src="${ICONS[k]}" alt="">`;b.setAttribute('aria-label',k);b.onclick=()=>setSrc(src===k?'':k);el('srcs').appendChild(b);});
 function addOperation(){
  const amount=Number(el('amount').value),price=getPrice();
- if(!(amount>0&&price>0&&isFinite(price))){el('toast').textContent='أدخل مبلغًا وسعرًا صحيحين.';return;}
-  if(!type){el('toast').textContent='اختر أولاً: شراء أو تحويل أو بيع.';return;}
+ if(!checkFields())return;
+  if(!type){el('toast').textContent='🔴 اختر أولاً: شراء أو تحويل أو بيع.';el('buyBtn').parentNode.classList.add('miss');return;}
  if(!col)return;
- if(editing){const r=editing,ref=Number(r.refPrice)||REF,c2=calculate(amount,price,type,ref,Math.max(0,Number(el('tax').value)||0));put({...r,type,amount,price,refPrice:ref,...c2,note:el('note').value.trim(),src});done('تم حفظ التعديل.');return;}
- const c=calculate(amount,price,type,editing?Number(editing.refPrice)||REF:REF,Number(el('tax').value)||0);
- put({id:'op_'+Date.now()+'_'+Math.floor(Math.random()*1e6),ts:Date.now(),src,note:el('note').value.trim(),type,amount,price,refPrice:REF,reference:c.reference,actual:c.actual,benefit:c.benefit,tax:c.tax,date:new Date().toLocaleString('ar-DZ'),dayKey:localDayKey()});
+ if(editing){const r=editing,ref=curRef(),c2=calculate(amount,price,type,ref,Math.max(0,Number(el('tax').value)||0));put({...r,type,amount,price,refPrice:ref,...c2,note:el('note').value.trim(),src});done('تم حفظ التعديل.');return;}
+ const c=calculate(amount,price,type,curRef(),Number(el('tax').value)||0);
+ put({id:'op_'+Date.now()+'_'+Math.floor(Math.random()*1e6),ts:Date.now(),src,note:el('note').value.trim(),type,amount,price,refPrice:curRef(),reference:c.reference,actual:c.actual,benefit:c.benefit,tax:c.tax,date:new Date().toLocaleString('ar-DZ'),dayKey:localDayKey()});
  currentDay=localDayKey();done('تمت إضافة العملية.');
 }
 let pend=0,unsent=false,failed=false;
@@ -408,7 +428,7 @@ function write(p){pend++;badge();p.then(()=>{pend--;badge();}).catch(()=>{pend--
 addEventListener('online',badge);addEventListener('offline',badge);
 addEventListener('beforeunload',e=>{if(pend>0||unsent){e.preventDefault();e.returnValue='';}});
 function put(r){const {id,...data}=r;write(col.doc(id).set(data));}
-function done(msg){editing=null;setType('');el('addBtn').textContent='احسب وأضف إلى السجل';el('amount').value='';el('price').value='';el('usdt').value='';el('tax').value='';syncTax();typed=[];auto='';markAuto();el('note').value='';setSrc('');el('preview').hidden=true;el('toast').textContent=msg;lockTypes();render();}
+function done(msg){editing=null;setType('');el('addBtn').textContent='احسب وأضف إلى السجل';el('amount').value='';el('price').value='';el('usdt').value='';el('tax').value='';el('referencePrice').value='';showMiss=false;el('buyBtn').parentNode.classList.remove('miss');syncTax();typed=[];auto='';markAuto();el('note').value='';setSrc('');el('preview').hidden=true;el('toast').textContent=msg;lockTypes();render();}
 let armed=null;
 function twice(btn){if(armed===btn){armed=null;return true;}armed=btn;const t=btn.textContent;btn.textContent='اضغط مرة أخرى للتأكيد';setTimeout(()=>{if(armed===btn)armed=null;btn.textContent=t;},3000);return false;}
 function showDay(key,smooth){
@@ -473,7 +493,7 @@ function render(){renderEur();
 }
 function editRecord(id){
  const r=records.find(x=>x.id===id);if(!r)return;
- editing=r;setType(r.type);el('amount').value=r.amount;el('price').value=r.price;el('usdt').value='';typed=['amount'];auto='';syncPair('price');el('note').value=r.note||'';el('tax').value=r.tax||'';setSrc(r.src||'');showPreview();
+ editing=r;setType(r.type);el('amount').value=r.amount;el('price').value=r.price;el('usdt').value='';el('referencePrice').value=Number(r.refPrice)>0?Number(r.refPrice).toFixed(3):'';typed=['amount'];auto='';syncPair('price');el('note').value=r.note||'';el('tax').value=r.tax||'';setSrc(r.src||'');showPreview();
  el('addBtn').textContent='حفظ التعديل';el('amount').scrollIntoView({block:'center'});
 }
 function clearAll(){if(!col||!records.length)return;const ids=records.map(r=>r.id);ask('هل أنت متأكد من حذف جميع العمليات ('+ids.length+')؟',()=>ids.forEach(toTrash));}
@@ -509,13 +529,13 @@ function start(){
  auth.onAuthStateChanged(u=>{
   el('me').textContent=u?u.email:'';el('pwMsg').textContent='';
   if(stop){stop();stop=null;}
-  col=null;records=[];eur={on:false,base:null,since:0};el('eurBox').classList.remove('open');trash=[];fresh=false;el('trashBox').classList.remove('open');el('confirmBox').classList.remove('open');renderTrash();unsent=false;failed=false;badge();REF=0.940;DZD_RATE=265;el('dzdRate').value=DZD_RATE;el('referencePrice').value=REF.toFixed(3);el('addBtn').disabled=true;render();
+  col=null;records=[];stale=false;syncMsg();eur={on:false,base:null,since:0};el('eurBox').classList.remove('open');trash=[];fresh=false;el('trashBox').classList.remove('open');el('confirmBox').classList.remove('open');renderTrash();unsent=false;failed=false;badge();REF=0.940;DZD_RATE=265;el('dzdRate').value=DZD_RATE;el('refQuick').textContent=REF.toFixed(3);el('addBtn').disabled=true;render();
   el('login').style.display=u?'none':'flex';
   if(!u){say('ادخل بإيميلك أو أنشئ حساباً.');el('pass').value='';return;}
   col=db.collection('users').doc(u.uid).collection('ops');
-  stop=col.onSnapshot({includeMetadataChanges:true},snap=>{unsent=snap.metadata.hasPendingWrites;
+  stop=col.onSnapshot({includeMetadataChanges:true},snap=>{unsent=snap.metadata.hasPendingWrites;syncState(snap.metadata.fromCache);
    const list=[];
-   snap.docs.forEach(d=>{if(d.id==='settings'){REF=Number(d.data().ref)||REF;DZD_RATE=Number(d.data().dzd)||DZD_RATE;el('dzdRate').value=DZD_RATE;el('referencePrice').value=REF.toFixed(3);eur=d.data().eur||{on:false,base:null,since:0};}else list.push({...d.data(),id:d.id});});
+   snap.docs.forEach(d=>{if(d.id==='settings'){REF=Number(d.data().ref)||REF;DZD_RATE=Number(d.data().dzd)||DZD_RATE;el('dzdRate').value=DZD_RATE;el('refQuick').textContent=REF.toFixed(3);eur=d.data().eur||{on:false,base:null,since:0};}else list.push({...d.data(),id:d.id});});
    list.sort((a,b)=>b.id.localeCompare(a.id));records=list.filter(r=>!r.deletedAt);trash=list.filter(r=>r.deletedAt);fresh=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;purge();renderTrash();
    el('addBtn').disabled=false;el('sync').textContent='✓ متصل: '+u.email;render();badge();
   },()=>{el('sync').textContent='⚠️ تعذّر تحميل البيانات. تحقق من قواعد الحماية.';});
@@ -529,5 +549,6 @@ el('file').addEventListener('change',async e=>{
 });
 start();
 </script>
+<script>el('amountBox').parentNode.appendChild(el('refBox'))</script>
 </body>
 </html>
