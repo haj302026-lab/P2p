@@ -241,6 +241,9 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 #done>div{background:#078a4c;color:#fff;border-radius:20px;padding:26px 30px;text-align:center;font-size:20px;font-weight:800;box-shadow:0 8px 30px #0006}
 #done span{display:block;font-size:56px;margin-bottom:6px}#done small{display:block;font-size:16px;margin-top:8px}
 @media print{#done{display:none!important}}
+.runsum{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 8px 14px;padding:9px 12px;border-radius:10px;background:#17324f;color:#fff;font-weight:800;font-size:14px}
+.runsum.last{background:#078a4c}.runsum b{direction:ltr;unicode-bidi:isolate;font-size:17px}
+@media screen{#dailyRecords{align-items:flex-start;overflow-y:hidden}#dailyRecords .day-page{height:max-content}}
 </style>
 </head>
 <body>
@@ -441,15 +444,21 @@ function showDay(key,smooth){
  const host=el('dailyRecords'),page=host.querySelector(`[data-day="${key}"]`);if(!page)return;
  host.scrollBy({left:page.getBoundingClientRect().left-host.getBoundingClientRect().left,behavior:smooth?'smooth':'auto'});
 }
-function markDay(key){
+const pageSize=new ResizeObserver(es=>{es.forEach(e=>{if(e.target.dataset.day===currentDay)fitDay(currentDay);});});
+function fitDay(key){const host=el('dailyRecords'),p=host.querySelector(`[data-day="${key}"]`);if(p){pageSize.observe(p);host.style.height=p.offsetHeight+'px';}}
+function markDay(key){fitDay(key);
  el('dayTabs').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===key);if(b.dataset.tab===key){const t=el('dayTabs');t.scrollBy(b.getBoundingClientRect().left-t.getBoundingClientRect().left-(t.clientWidth-b.offsetWidth)/2,0);}});
 }
-let currentDay=localDayKey(),swipeTimer;
+let currentDay=localDayKey(),swipeTimer,leftAt=0;
+function goToday(){currentDay=localDayKey();render();}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leftAt=Date.now();else if(leftAt&&Date.now()-leftAt>15000&&col&&!editing)goToday();});
+addEventListener('pageshow',e=>{if(e.persisted&&col)goToday();});
+let touched=false;['pointerdown','touchstart','wheel'].forEach(t=>el('dailyRecords').addEventListener(t,()=>touched=true,{passive:true}));
 el('dailyRecords').addEventListener('scroll',()=>{clearTimeout(swipeTimer);swipeTimer=setTimeout(()=>{const host=el('dailyRecords'),left=host.getBoundingClientRect().left;let best=null,d=Infinity;
  host.querySelectorAll('.day-page').forEach(p=>{const x=Math.abs(p.getBoundingClientRect().left-left);if(x<d){d=x;best=p;}});
- if(best&&best.dataset.day!==currentDay){currentDay=best.dataset.day;markDay(currentDay);}},80);},{passive:true});
+ if(touched&&best&&best.dataset.day!==currentDay){currentDay=best.dataset.day;markDay(currentDay);}},80);},{passive:true});
 const dzd=v=>'<bdi dir="ltr">'+String(Math.round(v*DZD_RATE)).replace(/(\d+)(\d{3})$/,'<b>$1</b>$2')+'</bdi> دج';
-function render(){renderEur();
+function render(){touched=false;renderEur();
  const host=el('dailyRecords'),tabs=el('dayTabs');host.innerHTML='';tabs.innerHTML='';
  const today=localDayKey(),groups=new Map([[today,[]]]);
  records.forEach(r=>{const key=recordDayKey(r);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);});
@@ -464,7 +473,7 @@ function render(){renderEur();
   const name=document.createElement('span');name.textContent=day===today?'اليوم':day===localDayKey(y)?'أمس':day==='unknown'?'سابقة':dayLabel(day).slice(0,5);
   const dz=document.createElement('em');dz.innerHTML=dzd(dayTotal);tab.append(name,sum,dz);
   if(day===today){}
-  tab.onclick=()=>{currentDay=day;markDay(day);showDay(day,true);};tabs.appendChild(tab);
+  tab.onclick=()=>{touched=false;currentDay=day;markDay(day);showDay(day,true);};tabs.appendChild(tab);
   const page=document.createElement('div');page.className='day-page';page.dataset.day=day;
   const heading=document.createElement('div');heading.className='day-heading';
   const title=document.createElement('span');title.textContent='السجل ('+items.length+') · '+dayLabel(day);
@@ -486,6 +495,10 @@ function render(){renderEur();
 <div><small>الفعلي</small><b class="cr">${fmt(r.actual)}</b><i class="cr" dir="ltr">${fmt(r.amount)} ÷ ${Number(r.price).toFixed(3)}</i></div></div>
 <div class="op-foot"><span class="op-note">${r.tax>0?`<em>تاكس ${fmt(r.tax)} €</em> `:''}${r.note?`📝 ${esc(r.note)}`:''}</span><button type="button" data-edit="${r.id}">تعديل</button><button type="button" class="cr" data-del="${r.id}">حذف</button></div>`;
    page.appendChild(card);
+    const n=items.length-i,run=items.slice(i).reduce((v,x)=>v+(Number(x.benefit)||0),0),line=document.createElement('div');
+    line.className='runsum'+(i===0?' last':'');
+    line.innerHTML=`<span>${i===0?'الإجمالي':'إجمالي'} ${n===1?'معاملة واحدة':n===2?'معاملتين':n<=10?n+' معاملات':n+' معاملة'}</span><b>${fmt(run)} USDT</b><span>${dzd(run)}</span>`;
+    page.appendChild(line);
   });
  }
  el('empty').style.display='none';
