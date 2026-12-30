@@ -414,7 +414,7 @@ function addOperation(){
  if(!checkFields())return;
   if(!type){el('toast').textContent='🔴 اختر أولاً: شراء أو تحويل أو بيع.';el('buyBtn').parentNode.classList.add('miss');return;}
  if(!col)return;
- if(editing){const r=editing,ref=curRef(),c2=calculate(amount,price,type,ref,Math.max(0,Number(el('tax').value)||0));put({...r,type,amount,price,refPrice:ref,...c2,note:el('note').value.trim(),src});done('تم حفظ التعديل.');return;}
+ if(editing){const r=editing,ref=curRef(),c2=calculate(amount,price,type,ref,Math.max(0,Number(el('tax').value)||0));if(isOld(r))shiftEur(eurEffect({type,amount})-eurEffect(r));put({...r,type,amount,price,refPrice:ref,...c2,note:el('note').value.trim(),src});done('تم حفظ التعديل.');return;}
  const c=calculate(amount,price,type,curRef(),Number(el('tax').value)||0);
  put({id:'op_'+Date.now()+'_'+Math.floor(Math.random()*1e6),ts:Date.now(),src,note:el('note').value.trim(),type,amount,price,refPrice:curRef(),reference:c.reference,actual:c.actual,benefit:c.benefit,tax:c.tax,date:new Date().toLocaleString('ar-DZ'),dayKey:localDayKey()});
  currentDay=localDayKey();done('تمت إضافة العملية.');
@@ -438,7 +438,10 @@ function showDay(key,smooth){
 function markDay(key){
  el('dayTabs').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===key);if(b.dataset.tab===key){const t=el('dayTabs');t.scrollBy(b.getBoundingClientRect().left-t.getBoundingClientRect().left-(t.clientWidth-b.offsetWidth)/2,0);}});
 }
-let currentDay=localDayKey();
+let currentDay=localDayKey(),swipeTimer;
+el('dailyRecords').addEventListener('scroll',()=>{clearTimeout(swipeTimer);swipeTimer=setTimeout(()=>{const host=el('dailyRecords'),left=host.getBoundingClientRect().left;let best=null,d=Infinity;
+ host.querySelectorAll('.day-page').forEach(p=>{const x=Math.abs(p.getBoundingClientRect().left-left);if(x<d){d=x;best=p;}});
+ if(best&&best.dataset.day!==currentDay){currentDay=best.dataset.day;markDay(currentDay);}},80);},{passive:true});
 const dzd=v=>'<bdi dir="ltr">'+String(Math.round(v*DZD_RATE)).replace(/(\d+)(\d{3})$/,'<b>$1</b>$2')+'</bdi> دج';
 function render(){renderEur();
  const host=el('dailyRecords'),tabs=el('dayTabs');host.innerHTML='';tabs.innerHTML='';
@@ -488,7 +491,7 @@ function render(){renderEur();
  el('dayCount').textContent=[...groups.values()].filter(x=>x.length).length;
  if(!groups.has(currentDay))currentDay=today;
  markDay(currentDay);showDay(currentDay,false);
- host.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>ask('هل أنت متأكد من حذف هذه العملية؟',()=>toTrash(b.dataset.del)));
+ host.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>ask('هل أنت متأكد من حذف هذه العملية؟',()=>toTrash(b.dataset.del,true)));
  host.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editRecord(b.dataset.edit));
 }
 function editRecord(id){
@@ -496,13 +499,16 @@ function editRecord(id){
  editing=r;setType(r.type);el('amount').value=r.amount;el('price').value=r.price;el('usdt').value='';el('referencePrice').value=Number(r.refPrice)>0?Number(r.refPrice).toFixed(3):'';typed=['amount'];auto='';syncPair('price');el('note').value=r.note||'';el('tax').value=r.tax||'';setSrc(r.src||'');showPreview();
  el('addBtn').textContent='حفظ التعديل';el('amount').scrollIntoView({block:'center'});
 }
-function clearAll(){if(!col||!records.length)return;const ids=records.map(r=>r.id);ask('هل أنت متأكد من حذف جميع العمليات ('+ids.length+')؟',()=>ids.forEach(toTrash));}
+function clearAll(){if(!col||!records.length)return;const ids=records.map(r=>r.id);ask('هل أنت متأكد من حذف جميع العمليات ('+ids.length+')؟',()=>ids.forEach(id=>toTrash(id)));}
 const TRASH_MS=48*60*60*1000;let trash=[],fresh=false;
 function ask(text,yes){el('confirmText').textContent=text;el('confirmBox').classList.add('open');
  const close=()=>el('confirmBox').classList.remove('open');
  el('confirmNo').onclick=close;el('confirmYes').onclick=()=>{close();yes();};}
-function toTrash(id){const r=records.find(x=>x.id===id);if(!col||!r)return;if(editing&&editing.id===id)done('');put({...r,deletedAt:Date.now()});}
-function restore(id){const r=trash.find(x=>x.id===id);if(!col||!r)return;const {deletedAt,...keep}=r;put(keep);}
+const eurEffect=r=>r.type==='sell'?Number(r.amount):r.type==='buy'?-Number(r.amount):0;
+const isOld=r=>eur.base!==null&&!(Number(r.ts)>eur.since);
+function shiftEur(v){if(!v)return;eur={...eur,base:Math.round((Number(eur.base)+v)*100)/100};saveSettings();renderEur();}
+function toTrash(id,single){const r=records.find(x=>x.id===id);if(!col||!r)return;if(editing&&editing.id===id)done('');const back=single&&isOld(r)&&eurEffect(r)!==0;if(back)shiftEur(-eurEffect(r));put({...r,deletedAt:Date.now(),...(back?{eurBack:eur.since}:{})});}
+function restore(id){const r=trash.find(x=>x.id===id);if(!col||!r)return;const {deletedAt,eurBack,...keep}=r;if(eurBack!==undefined&&eurBack===eur.since)shiftEur(eurEffect(r));put(keep);}
 function purge(){if(!col||!fresh)return;trash.filter(r=>Date.now()-r.deletedAt>=TRASH_MS).forEach(r=>write(col.doc(r.id).delete()));}
 function openTrash(){renderTrash();el('trashBox').classList.add('open');}
 function renderTrash(){const list=trash.filter(r=>Date.now()-r.deletedAt<TRASH_MS).sort((a,b)=>b.deletedAt-a.deletedAt);
