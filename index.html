@@ -236,6 +236,7 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 /* sync message */
 #syncMsg{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:12;display:none;padding:12px;border-radius:12px;text-align:center;font-weight:700;box-shadow:0 4px 14px #0004}
 @media print{#syncMsg{display:none!important}}
+#trashBox .sheet #trashX{position:sticky;top:0;z-index:2;display:block;flex:none;width:44px;height:44px;margin:0 auto 0 0;padding:0;border:0;border-radius:50%;background:#d92d2d;color:#fff;font-size:22px;font-weight:700;box-shadow:0 2px 8px #0005}
 </style>
 </head>
 <body>
@@ -321,7 +322,7 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 </main>
 <div id="syncMsg" role="status"></div>
 <div class="modal" id="refEdit"><div class="sheet"><p>رقم الزر المختصر</p><input id="refNew" type="number" inputmode="decimal" step="0.001" style="width:100%;margin-bottom:8px"><div class="row"><button type="button" onclick="saveQuick()">حفظ</button><button type="button" onclick="el('refEdit').classList.remove('open')">إلغاء</button></div></div></div>
-<div class="modal" id="trashBox"><div class="sheet"><p>🗑️ سلة المهملات</p><small class="note">تُحذف العمليات نهائياً بعد 48 ساعة.</small><div id="trashList" style="margin:12px 0"></div><div class="row"><button type="button" onclick="el('trashBox').classList.remove('open')">إغلاق</button></div></div></div>
+<div class="modal" id="trashBox"><div class="sheet"><button type="button" id="trashX" aria-label="إغلاق" onclick="el('trashBox').classList.remove('open')">✕</button><p>🗑️ سلة المهملات</p><small class="note">تُحذف العمليات نهائياً بعد 48 ساعة.</small><div id="trashList" style="margin:12px 0"></div><div class="row"><button type="button" onclick="el('trashBox').classList.remove('open')">إغلاق</button></div></div></div>
 <div class="modal" id="eurBox"><div class="sheet"><p>كم رصيدك الحالي باليورو؟</p><input id="eurInput" type="number" inputmode="decimal" step="0.01"><div class="row"><button type="button" onclick="saveEur()">حفظ</button><button type="button" onclick="el('eurBox').classList.remove('open')">إلغاء</button></div></div></div>
 <div class="modal" id="confirmBox" role="dialog" aria-modal="true"><div class="sheet"><p id="confirmText"></p><div class="row"><button type="button" class="danger" id="confirmYes">نعم، احذف</button><button type="button" id="confirmNo">إلغاء</button></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
