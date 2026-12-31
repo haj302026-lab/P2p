@@ -254,6 +254,10 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 .op-head>div{grid-column:2/-1;grid-row:2}
 .op-head .run{grid-column:1;grid-row:2;justify-self:start;align-self:center;display:flex;flex-direction:column;align-items:center;gap:1px;background:#fff8e1;border:1.5px solid #e0a100;border-radius:10px;padding:4px 8px;text-align:center}
 .run span{font-size:10px;color:#7a5a00;white-space:nowrap}.run bdi{font-size:14px;font-weight:800;color:#17324f;white-space:nowrap}.run em{font-style:normal;font-size:12px;font-weight:700;color:#9a6b00}
+#months{display:flex;gap:8px;overflow-x:auto;margin:8px 0}
+#months button{flex:1 0 auto;min-width:130px;padding:10px;border-radius:12px;border:1px solid #d5dee8;background:#fff;color:#17212f;font-weight:700}
+#months button.on{background:#e0a100;border-color:#e0a100;color:#fff}
+@media print{#months{display:none}}
 </style>
 </head>
 <body>
@@ -268,7 +272,7 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 <p class="note" id="msg">جارٍ الاتصال…</p>
 </form></div>
 <div id="badge" style="display:none;position:sticky;top:0;z-index:6;text-align:center;padding:6px;font-weight:700;font-size:14px"></div>
-<div id="topbar"><span class="tb"><small>إجمالي كل الأيام</small><strong id="topTotal" dir="ltr">0 USDT</strong><span class="dzd" id="topTotalDz">0 دج</span></span><b class="tbname" style="text-align:center"><small dir="ltr" style="display:block;font-size:10px;font-weight:600;color:#ffd666;white-space:nowrap">1 USDT = <input id="dzdRate" type="number" inputmode="decimal" min="1" step="0.5" value="265" aria-label="سعر الدينار"> DZD</small>دفتر P2P</b><span class="tb"><small id="avgLabel">المتوسط اليومي</small><strong id="topAvg" dir="ltr">0 USDT</strong><span class="dzd" id="topAvgDz">0 دج</span></span></div>
+<div id="topbar"><span class="tb"><small id="totalLabel">إجمالي الشهر</small><strong id="topTotal" dir="ltr">0 USDT</strong><span class="dzd" id="topTotalDz">0 دج</span></span><b class="tbname" style="text-align:center"><small dir="ltr" style="display:block;font-size:10px;font-weight:600;color:#ffd666;white-space:nowrap">1 USDT = <input id="dzdRate" type="number" inputmode="decimal" min="1" step="0.5" value="265" aria-label="سعر الدينار"> DZD</small>دفتر P2P</b><span class="tb"><small id="avgLabel">المتوسط اليومي</small><strong id="topAvg" dir="ltr">0 USDT</strong><span class="dzd" id="topAvgDz">0 دج</span></span></div>
 <main>
 <details class="card"><summary style="font-weight:700">👤 حسابي</summary>
 <p id="me" dir="ltr" style="text-align:center"></p>
@@ -279,6 +283,7 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
   <h1>حاسبة فوائد P2P</h1>
   <p>حساب الشراء والبيع على أساس السعر المرجعي القابل للتغيير</p>
 </header>
+<div id="months"></div>
 <div id="eurCard"><div class="eur-row"><span>💶 رصيد اليورو</span><button type="button" id="eurSwitch" role="switch" aria-checked="false" aria-label="رصيد اليورو" onclick="toggleEur()"></button></div>
 <div id="eurBody" hidden><div class="eur-row"><b id="eurValue" dir="ltr"></b><button type="button" id="eurEdit" onclick="editEur()">تعديل الرصيد</button></div></div></div>
 
@@ -335,7 +340,7 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 </section>
 <p class="note" id="sync">جارٍ تحميل بياناتك…</p>
 <div class="field" id="refBox"><label for="referencePrice">السعر المرجعي <b class="hint">(سعر نشر التحويل)</b></label><div class="refrow"><input id="referencePrice" type="number" inputmode="decimal" min="0.000001" step="0.001" placeholder="فارغ"><button type="button" id="refQuick" onclick="useQuick()" dir="ltr">0.940</button><button type="button" aria-label="تغيير رقم الزر" onclick="editQuick()">✏️</button></div></div>
-<div style="text-align:center;color:#68788a;font-size:12px;padding:6px">نسخة 10</div>
+<div style="text-align:center;color:#68788a;font-size:12px;padding:6px">نسخة 11</div>
 </main>
 <div id="syncMsg" role="status"></div>
 <div id="done" role="alert" onclick="this.style.display='none'"><div><span>✅</span>تم الاسترجاع بنجاح<small id="doneInfo"></small></div></div>
@@ -447,7 +452,7 @@ function write(p){pend++;badge();p.then(()=>{pend--;badge();}).catch(()=>{pend--
 addEventListener('online',badge);addEventListener('offline',badge);
 addEventListener('beforeunload',e=>{if(pend>0||unsent){e.preventDefault();e.returnValue='';}});
 let undoStack=[],redoStack=[],shifted=0;
-function put(r,noUndo){const {id,...data}=r;if(!noUndo){const old=records.concat(trash).find(x=>x.id===id);undoStack.push({id,before:old?{...old}:null,after:{...r},eur:shifted});if(undoStack.length>3)undoStack.shift();redoStack=[];}shifted=0;write(col.doc(id).set(data));urButtons();}
+function put(r,noUndo){const {id,...data}=r;if(!noUndo){const old=records.concat(trash).find(x=>x.id===id);undoStack.push({id,before:old?{...old}:null,after:{...r},eur:shifted});if(undoStack.length>3)undoStack.shift();redoStack=[];}shifted=0;if(!noUndo&&data.dayKey&&!records.concat(trash).some(x=>x.id===id)){selMonth=monthOf(data.dayKey);currentDay=data.dayKey;}write(col.doc(id).set(data));urButtons();}
 function urButtons(){el('undoBtn').disabled=!undoStack.length;el('redoBtn').disabled=!redoStack.length;}
 function step(forward){const from=forward?redoStack:undoStack,to=forward?undoStack:redoStack;if(!col||!from.length)return;const a=from.pop();to.push(a);if(editing)done('');
  const target=forward?a.after:a.before;if(target){const {id,...data}=target;write(col.doc(id).set(data));}else write(col.doc(a.id).delete());
@@ -465,7 +470,7 @@ function markDay(key){fitDay(key);
  el('dayTabs').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===key);if(b.dataset.tab===key){const t=el('dayTabs');t.scrollBy(b.getBoundingClientRect().left-t.getBoundingClientRect().left-(t.clientWidth-b.offsetWidth)/2,0);}});
 }
 let currentDay=localDayKey(),swipeTimer,leftAt=0;
-function goToday(){currentDay=localDayKey();render();}
+function goToday(){currentDay=localDayKey();selMonth=monthOf(currentDay);render();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)leftAt=Date.now();else if(leftAt&&Date.now()-leftAt>15000&&col&&!editing)goToday();});
 addEventListener('pageshow',e=>{if(e.persisted&&col)goToday();});
 let touched=false;['pointerdown','touchstart','wheel'].forEach(t=>el('dailyRecords').addEventListener(t,()=>touched=true,{passive:true}));
@@ -473,12 +478,19 @@ el('dailyRecords').addEventListener('scroll',()=>{clearTimeout(swipeTimer);swipe
  host.querySelectorAll('.day-page').forEach(p=>{const x=Math.abs(p.getBoundingClientRect().left-left);if(x<d){d=x;best=p;}});
  if(touched&&best&&best.dataset.day!==currentDay){currentDay=best.dataset.day;markDay(currentDay);}},80);},{passive:true});
 const dzd=v=>'<bdi dir="ltr">'+String(Math.round(v*DZD_RATE)).replace(/(\d+)(\d{3})$/,'<b>$1</b>$2')+'</bdi> دج';
+const MONTHS=['جانفي','فيفري','مارس','أفريل','ماي','جوان','جويلية','أوت','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const monthOf=k=>k==='unknown'?'unknown':k.slice(0,7);
+const monthName=m=>m==='unknown'?'سابقة':MONTHS[Number(m.slice(5))-1]+' '+m.slice(0,4);
+let selMonth=monthOf(localDayKey());
+function renderMonths(all){const box=el('months');box.innerHTML='';all.forEach(m=>{const b=document.createElement('button');b.type='button';b.textContent='📅 '+monthName(m);if(m===selMonth)b.className='on';
+ b.onclick=()=>{selMonth=m;currentDay='';render();};box.appendChild(b);});const on=box.querySelector('.on');if(on)box.scrollLeft+=on.getBoundingClientRect().left-box.getBoundingClientRect().left;}
 function render(){touched=false;renderEur();
  const host=el('dailyRecords'),tabs=el('dayTabs');host.innerHTML='';tabs.innerHTML='';
  const today=localDayKey(),groups=new Map([[today,[]]]);
+  const months=[...new Set([monthOf(today),...records.map(r=>monthOf(recordDayKey(r)))])].sort();if(!months.includes(selMonth))selMonth=monthOf(today);renderMonths(months);
  records.forEach(r=>{const key=recordDayKey(r);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);});
  const rank=k=>k==='unknown'?'':k;
- const days=[...groups.keys()].sort((a,b)=>rank(a).localeCompare(rank(b)));
+ const days=[...groups.keys()].filter(k=>monthOf(k)===selMonth).sort((a,b)=>rank(a).localeCompare(rank(b)));
  let grandTotal=0;
  for(const day of days){
   const items=groups.get(day);let dayTotal=0;items.forEach(r=>{dayTotal+=Number(r.benefit)||0;});grandTotal+=dayTotal;
@@ -518,10 +530,11 @@ function render(){touched=false;renderEur();
  el('total').textContent=el('bottomTotal').textContent=el('topTotal').textContent=fmt(grandTotal)+' USDT';
  el('topTotal').classList.toggle('neg',grandTotal<-0.005);
  el('topTotalDz').innerHTML=dzd(grandTotal);
- const nDays=[...groups.values()].filter(x=>x.length).length,avg=nDays?grandTotal/nDays:0;
+ const nDays=days.filter(k=>groups.get(k).length).length,avg=nDays?grandTotal/nDays:0;
  el('topAvg').textContent=fmt(avg)+' USDT';el('topAvg').classList.toggle('neg',avg<-0.005);el('topAvgDz').innerHTML=dzd(avg);
- el('dayCount').textContent=[...groups.values()].filter(x=>x.length).length;
- if(!groups.has(currentDay))currentDay=today;
+ el('dayCount').textContent=nDays;
+  el('totalLabel').textContent=nDays===1?'إجمالي يوم واحد':nDays===2?'إجمالي يومين':'إجمالي '+nDays+(nDays>=3&&nDays<=10||nDays===0?' أيام':' يوماً');
+ if(!days.includes(currentDay))currentDay=days[days.length-1];
  markDay(currentDay);showDay(currentDay,false);
  host.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>ask('هل أنت متأكد من حذف هذه العملية؟',()=>toTrash(b.dataset.del,true)));
  host.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editRecord(b.dataset.edit));
@@ -532,20 +545,20 @@ function editRecord(id){
  el('addBtn').textContent='حفظ التعديل';el('amount').scrollIntoView({block:'center'});
 }
 const loadScript=src=>new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=()=>{t.remove();no();};document.head.appendChild(t);});
-async function exportPdf(){if(!records.length){el('toast').textContent='لا توجد عمليات للتصدير.';alert('لا توجد عمليات للتصدير.');return;}
+async function exportPdf(){if(!records.some(r=>monthOf(recordDayKey(r))===selMonth)){el('toast').textContent='لا توجد عمليات للتصدير.';alert('لا توجد عمليات للتصدير.');return;}
  const btn=el('pdfBtn'),label=btn.innerHTML;btn.disabled=true;btn.textContent='جارٍ التحضير…';const box=document.createElement('div');
  try{if(!window.html2canvas)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
   if(!window.jspdf)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
-  const list=[...records].sort((a,b)=>recordDayKey(b).localeCompare(recordDayKey(a))||(Number(b.ts)||0)-(Number(a.ts)||0));
+  const list=records.filter(r=>monthOf(recordDayKey(r))===selMonth).sort((a,b)=>recordDayKey(b).localeCompare(recordDayKey(a))||(Number(b.ts)||0)-(Number(a.ts)||0));
   const rows=[];let day='';list.forEach(r=>{const k=recordDayKey(r);if(k!==day){day=k;const sum=list.filter(x=>recordDayKey(x)===k).reduce((v,x)=>v+(Number(x.benefit)||0),0);
     rows.push(`<tr style="background:#17324f;color:#fff"><th colspan="5">${dayLabel(k)} — الإجمالي: <bdi dir="ltr">${fmt(sum)} USDT</bdi></th></tr>`);}
    const t=r.ts?new Date(Number(r.ts)).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
    rows.push(`<tr><td>${t}</td><td>${r.type==='sell'?'بيع':r.type==='transfer'?'تحويل':'شراء'}</td><td dir="ltr">${fmt(r.amount)} €</td><td dir="ltr">${r.price?Number(r.price).toFixed(3):''}</td><td dir="ltr">${fmt(r.benefit)}</td></tr>`);});
   box.dir='rtl';box.style.cssText='position:absolute;left:-10000px;top:0;width:700px';document.body.appendChild(box);
   const pdf=new window.jspdf.jsPDF('p','mm','a4');
-  for(let i=0;i<rows.length;i+=28){box.innerHTML=`<div class="pdfpage"><h3>دفتر P2P</h3><table><tr><th>الوقت</th><th>النوع</th><th>المبلغ</th><th>السعر</th><th>USDT</th></tr>${rows.slice(i,i+28).join('')}</table></div>`;
+  for(let i=0;i<rows.length;i+=28){box.innerHTML=`<div class="pdfpage"><h3>دفتر P2P — ${monthName(selMonth)}</h3><table><tr><th>الوقت</th><th>النوع</th><th>المبلغ</th><th>السعر</th><th>USDT</th></tr>${rows.slice(i,i+28).join('')}</table></div>`;
    const c=await html2canvas(box.firstChild,{scale:2,backgroundColor:'#fff'});if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',8,8,194,c.height*194/c.width);}
-  pdf.save('p2p-'+localDayKey()+'.pdf');el('toast').textContent='تم تنزيل ملف PDF.';alert('تم تنزيل ملف PDF، ستجده في التنزيلات.');
+  pdf.save('p2p-'+selMonth+'.pdf');el('toast').textContent='تم تنزيل ملف PDF.';alert('تم تنزيل ملف PDF، ستجده في التنزيلات.');
  }catch(e){console.error(e);alert('تعذر إنشاء PDF. تأكد من اتصال الإنترنت ثم أعد المحاولة.');}
  finally{box.remove();btn.disabled=false;btn.innerHTML=label;}}
 const TRASH_MS=48*60*60*1000;let trash=[],fresh=false;
