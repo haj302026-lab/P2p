@@ -244,6 +244,13 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 .runsum{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 8px 14px;padding:9px 12px;border-radius:10px;background:#17324f;color:#fff;font-weight:800;font-size:14px}
 .runsum.last{background:#078a4c}.runsum b{direction:ltr;unicode-bidi:isolate;font-size:17px}
 @media screen{#dailyRecords{align-items:flex-start;overflow-y:hidden}#dailyRecords .day-page{height:max-content}}
+.op-type small.run{display:block;font-size:11px;font-weight:400;color:#526274;white-space:nowrap}
+.formhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ur{display:flex;gap:8px}.ur button{width:42px;height:42px;padding:0;border:0;border-radius:50%;background:#1b6faf;color:#fff;font-size:22px;font-weight:700}.ur button:disabled{background:#d5dbe2}
+#tools{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#tools button{background:#fff;border:1px solid #d5dee8;border-radius:16px;padding:12px 4px;font-size:13px;font-weight:700;color:#17212f;box-shadow:0 2px 8px #0000000f}
+#tools button span{display:block;font-size:26px;margin-bottom:4px}
+@media screen{.pdfpage{background:#fff;padding:12px;color:#17212f}.pdfpage h3{margin:0 0 10px;text-align:center}.pdfpage table{width:100%;border-collapse:collapse;font-size:15px}.pdfpage td,.pdfpage th{border:1px solid #c5cbd3;padding:7px;text-align:center;display:table-cell}}
 </style>
 </head>
 <body>
@@ -273,7 +280,7 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 <div id="eurBody" hidden><div class="eur-row"><b id="eurValue" dir="ltr"></b><button type="button" id="eurEdit" onclick="editEur()">تعديل الرصيد</button></div></div></div>
 
 <section class="card">
-  <h2>إضافة عملية جديدة</h2>
+  <div class="formhead"><h2>إضافة عملية جديدة</h2><span class="ur" dir="ltr"><button type="button" id="undoBtn" aria-label="تراجع" onclick="step(false)" disabled>↶</button><button type="button" id="redoBtn" aria-label="تقدم" onclick="step(true)" disabled>↷</button></span></div>
   <div class="field full">
     <label>نوع العملية</label>
     <div class="type-switch">
@@ -316,17 +323,16 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
   <div id="dailyRecords"></div>
   <div class="empty" id="empty">لا توجد عمليات بعد. أضف أول عملية من الأعلى.</div>
   <div class="totalbar"><span>الإجمالي التراكمي</span><strong id="bottomTotal">0 USDT</strong></div>
-  <div class="toolbar">
-    <button class="secondary" onclick="window.print()">تصدير السجل PDF</button>
-    <button class="secondary" onclick="el('file').click()">استيراد</button>
+  <div class="toolbar" id="tools">
+    <button class="secondary" id="pdfBtn" onclick="exportPdf()"><span>📄</span>تصدير PDF</button>
+    <button class="secondary" onclick="el('file').click()"><span>📥</span>استيراد</button>
     <input type="file" id="file" accept=".json" hidden>
-    <button class="secondary" id="clearBtn" onclick="clearAll()">حذف جميع العمليات</button>
-      <button class="secondary" id="trashBtn" onclick="openTrash()">🗑️ سلة المهملات</button>
+      <button class="secondary" id="trashBtn" onclick="openTrash()"><span>🗑️</span>المهملات</button>
   </div>
 </section>
 <p class="note" id="sync">جارٍ تحميل بياناتك…</p>
 <div class="field" id="refBox"><label for="referencePrice">السعر المرجعي <b class="hint">(سعر نشر التحويل)</b></label><div class="refrow"><input id="referencePrice" type="number" inputmode="decimal" min="0.000001" step="0.001" placeholder="فارغ"><button type="button" id="refQuick" onclick="useQuick()" dir="ltr">0.940</button><button type="button" aria-label="تغيير رقم الزر" onclick="editQuick()">✏️</button></div></div>
-<div style="text-align:center;color:#68788a;font-size:12px;padding:6px">نسخة 7</div>
+<div style="text-align:center;color:#68788a;font-size:12px;padding:6px">نسخة 8</div>
 </main>
 <div id="syncMsg" role="status"></div>
 <div id="done" role="alert" onclick="this.style.display='none'"><div><span>✅</span>تم الاسترجاع بنجاح<small id="doneInfo"></small></div></div>
@@ -437,7 +443,12 @@ function badge(){const b=el('badge');b.style.display=col?'block':'none';if(!col)
 function write(p){pend++;badge();p.then(()=>{pend--;badge();}).catch(()=>{pend--;failed=true;badge();});}
 addEventListener('online',badge);addEventListener('offline',badge);
 addEventListener('beforeunload',e=>{if(pend>0||unsent){e.preventDefault();e.returnValue='';}});
-function put(r){const {id,...data}=r;write(col.doc(id).set(data));}
+let undoStack=[],redoStack=[],shifted=0;
+function put(r,noUndo){const {id,...data}=r;if(!noUndo){const old=records.concat(trash).find(x=>x.id===id);undoStack.push({id,before:old?{...old}:null,after:{...r},eur:shifted});if(undoStack.length>3)undoStack.shift();redoStack=[];}shifted=0;write(col.doc(id).set(data));urButtons();}
+function urButtons(){el('undoBtn').disabled=!undoStack.length;el('redoBtn').disabled=!redoStack.length;}
+function step(forward){const from=forward?redoStack:undoStack,to=forward?undoStack:redoStack;if(!col||!from.length)return;const a=from.pop();to.push(a);if(editing)done('');
+ const target=forward?a.after:a.before;if(target){const {id,...data}=target;write(col.doc(id).set(data));}else write(col.doc(a.id).delete());
+ if(a.eur){shiftEur(forward?a.eur:-a.eur);shifted=0;}urButtons();el('toast').textContent=forward?'↷ تم التقدم خطوة':'↶ تم التراجع خطوة';}
 function done(msg){editing=null;setType('');el('addBtn').textContent='احسب وأضف إلى السجل';el('amount').value='';el('price').value='';el('usdt').value='';el('tax').value='';el('referencePrice').value='';showMiss=false;el('buyBtn').parentNode.classList.remove('miss');syncTax();typed=[];auto='';markAuto();el('note').value='';setSrc('');el('preview').hidden=true;el('toast').textContent=msg;lockTypes();render();}
 let armed=null;
 function twice(btn){if(armed===btn){armed=null;return true;}armed=btn;const t=btn.textContent;btn.textContent='اضغط مرة أخرى للتأكيد';setTimeout(()=>{if(armed===btn)armed=null;btn.textContent=t;},3000);return false;}
@@ -496,10 +507,8 @@ function render(){touched=false;renderEur();
 <div><small>الفعلي</small><b class="cr">${fmt(r.actual)}</b><i class="cr" dir="ltr">${fmt(r.amount)} ÷ ${Number(r.price).toFixed(3)}</i></div></div>
 <div class="op-foot"><span class="op-note">${r.tax>0?`<em>تاكس ${fmt(r.tax)} €</em> `:''}${r.note?`📝 ${esc(r.note)}`:''}</span><button type="button" data-edit="${r.id}">تعديل</button><button type="button" class="cr" data-del="${r.id}">حذف</button></div>`;
    page.appendChild(card);
-    const n=items.length-i,run=items.slice(i).reduce((v,x)=>v+(Number(x.benefit)||0),0),line=document.createElement('div');
-    line.className='runsum'+(i===0?' last':'');
-    line.innerHTML=`<span>${i===0?'الإجمالي':'إجمالي'} ${n===1?'معاملة واحدة':n===2?'معاملتين':n<=10?n+' معاملات':n+' معاملة'}</span><b>${fmt(run)} USDT</b><span>${dzd(run)}</span>`;
-    page.appendChild(line);
+    const n=items.length-i,run=items.slice(i).reduce((v,x)=>v+(Number(x.benefit)||0),0),sm=document.createElement('small');
+    sm.className='run';sm.innerHTML=`إجمالي ${n}: <bdi dir="ltr">${fmt(run)} USDT</bdi>`;card.querySelector('.op-type').appendChild(sm);
   });
  }
  el('empty').style.display='none';
@@ -519,14 +528,30 @@ function editRecord(id){
  editing=r;setType(r.type);el('amount').value=r.amount;el('price').value=r.price;el('usdt').value='';el('referencePrice').value=Number(r.refPrice)>0?Number(r.refPrice).toFixed(3):'';typed=['amount'];auto='';syncPair('price');el('note').value=r.note||'';el('tax').value=r.tax||'';setSrc(r.src||'');showPreview();
  el('addBtn').textContent='حفظ التعديل';el('amount').scrollIntoView({block:'center'});
 }
-function clearAll(){if(!col||!records.length)return;const ids=records.map(r=>r.id);ask('هل أنت متأكد من حذف جميع العمليات ('+ids.length+')؟',()=>ids.forEach(id=>toTrash(id)));}
+const loadScript=src=>new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=()=>{t.remove();no();};document.head.appendChild(t);});
+async function exportPdf(){if(!records.length){el('toast').textContent='لا توجد عمليات للتصدير.';alert('لا توجد عمليات للتصدير.');return;}
+ const btn=el('pdfBtn'),label=btn.innerHTML;btn.disabled=true;btn.textContent='جارٍ التحضير…';const box=document.createElement('div');
+ try{if(!window.html2canvas)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+  if(!window.jspdf)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  const list=[...records].sort((a,b)=>recordDayKey(b).localeCompare(recordDayKey(a))||(Number(b.ts)||0)-(Number(a.ts)||0));
+  const rows=[];let day='';list.forEach(r=>{const k=recordDayKey(r);if(k!==day){day=k;const sum=list.filter(x=>recordDayKey(x)===k).reduce((v,x)=>v+(Number(x.benefit)||0),0);
+    rows.push(`<tr style="background:#17324f;color:#fff"><th colspan="5">${dayLabel(k)} — الإجمالي: <bdi dir="ltr">${fmt(sum)} USDT</bdi></th></tr>`);}
+   const t=r.ts?new Date(Number(r.ts)).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+   rows.push(`<tr><td>${t}</td><td>${r.type==='sell'?'بيع':r.type==='transfer'?'تحويل':'شراء'}</td><td dir="ltr">${fmt(r.amount)} €</td><td dir="ltr">${r.price?Number(r.price).toFixed(3):''}</td><td dir="ltr">${fmt(r.benefit)}</td></tr>`);});
+  box.dir='rtl';box.style.cssText='position:absolute;left:-10000px;top:0;width:700px';document.body.appendChild(box);
+  const pdf=new window.jspdf.jsPDF('p','mm','a4');
+  for(let i=0;i<rows.length;i+=28){box.innerHTML=`<div class="pdfpage"><h3>دفتر P2P</h3><table><tr><th>الوقت</th><th>النوع</th><th>المبلغ</th><th>السعر</th><th>USDT</th></tr>${rows.slice(i,i+28).join('')}</table></div>`;
+   const c=await html2canvas(box.firstChild,{scale:2,backgroundColor:'#fff'});if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',8,8,194,c.height*194/c.width);}
+  pdf.save('p2p-'+localDayKey()+'.pdf');el('toast').textContent='تم تنزيل ملف PDF.';alert('تم تنزيل ملف PDF، ستجده في التنزيلات.');
+ }catch(e){console.error(e);alert('تعذر إنشاء PDF. تأكد من اتصال الإنترنت ثم أعد المحاولة.');}
+ finally{box.remove();btn.disabled=false;btn.innerHTML=label;}}
 const TRASH_MS=48*60*60*1000;let trash=[],fresh=false;
 function ask(text,yes){el('confirmText').textContent=text;el('confirmBox').classList.add('open');
  const close=()=>el('confirmBox').classList.remove('open');
  el('confirmNo').onclick=close;el('confirmYes').onclick=()=>{close();yes();};}
 const eurEffect=r=>r.type==='sell'?Number(r.amount):r.type==='buy'?-Number(r.amount):0;
 const isOld=r=>eur.base!==null&&!(Number(r.ts)>eur.since);
-function shiftEur(v){if(!v)return;eur={...eur,base:Math.round((Number(eur.base)+v)*100)/100};saveSettings();renderEur();}
+function shiftEur(v){if(!v)return;shifted+=v;eur={...eur,base:Math.round((Number(eur.base)+v)*100)/100};saveSettings();renderEur();}
 function toTrash(id,single){const r=records.find(x=>x.id===id);if(!col||!r)return;if(editing&&editing.id===id)done('');const back=single&&isOld(r)&&eurEffect(r)!==0;if(back)shiftEur(-eurEffect(r));put({...r,deletedAt:Date.now(),...(back?{eurBack:eur.since}:{})});}
 let doneTimer;
 function restore(id){const r=trash.find(x=>x.id===id);if(!col||!r)return;const {deletedAt,eurBack,...keep}=r;if(eurBack!==undefined&&eurBack===eur.since)shiftEur(eurEffect(r));put(keep);
@@ -534,7 +559,7 @@ function restore(id){const r=trash.find(x=>x.id===id);if(!col||!r)return;const {
 function purge(){if(!col||!fresh)return;trash.filter(r=>Date.now()-r.deletedAt>=TRASH_MS).forEach(r=>write(col.doc(r.id).delete()));}
 function openTrash(){renderTrash();el('trashBox').classList.add('open');}
 function renderTrash(){const list=trash.filter(r=>Date.now()-r.deletedAt<TRASH_MS).sort((a,b)=>b.deletedAt-a.deletedAt);
- el('trashBtn').textContent='🗑️ سلة المهملات ('+list.length+')';
+ el('trashBtn').innerHTML='<span>🗑️</span>المهملات ('+list.length+')';
  const box=el('trashList');box.innerHTML=list.length?'':'<p class="note">السلة فارغة.</p>';
  list.forEach(r=>{const d=document.createElement('div');d.className='titem';
   const name=r.type==='sell'?'بيع':r.type==='transfer'?'تحويل':'شراء';
@@ -557,7 +582,7 @@ function start(){
  auth.onAuthStateChanged(u=>{
   el('me').textContent=u?u.email:'';el('pwMsg').textContent='';
   if(stop){stop();stop=null;}
-  col=null;records=[];stale=false;syncMsg();eur={on:false,base:null,since:0};el('eurBox').classList.remove('open');trash=[];fresh=false;el('trashBox').classList.remove('open');el('confirmBox').classList.remove('open');renderTrash();unsent=false;failed=false;badge();REF=0.940;DZD_RATE=265;el('dzdRate').value=DZD_RATE;el('refQuick').textContent=REF.toFixed(3);el('addBtn').disabled=true;render();
+  col=null;records=[];undoStack=[];redoStack=[];urButtons();stale=false;syncMsg();eur={on:false,base:null,since:0};el('eurBox').classList.remove('open');trash=[];fresh=false;el('trashBox').classList.remove('open');el('confirmBox').classList.remove('open');renderTrash();unsent=false;failed=false;badge();REF=0.940;DZD_RATE=265;el('dzdRate').value=DZD_RATE;el('refQuick').textContent=REF.toFixed(3);el('addBtn').disabled=true;render();
   el('login').style.display=u?'none':'flex';
   if(!u){say('ادخل بإيميلك أو أنشئ حساباً.');el('pass').value='';return;}
   col=db.collection('users').doc(u.uid).collection('ops');
@@ -571,7 +596,7 @@ function start(){
 }
 el('file').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f||!col)return;
- try{const list=JSON.parse(await f.text());list.forEach(r=>put(r));el('toast').textContent='تم استيراد '+list.length+' عملية.';}
+ try{const list=JSON.parse(await f.text());list.forEach(r=>put(r,true));el('toast').textContent='تم استيراد '+list.length+' عملية.';}
  catch(err){el('toast').textContent='ملف غير صالح.';}
  e.target.value='';
 });
