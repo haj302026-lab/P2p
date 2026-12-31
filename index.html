@@ -291,6 +291,23 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 #drawer aside>button.plus{background:#078a4c;border-color:#078a4c;color:#fff}#drawer aside>button.minus{background:#c33434;border-color:#c33434;color:#fff}
 #drawer aside>#drawerX{width:40px;height:40px;margin:0;padding:0;border-radius:50%;background:#d92d2d;border:0;color:#fff;font-size:20px}
 @media print{#menuBtn,#drawer{display:none}}
+#menuBtn{position:static!important;display:flex;align-items:center;gap:8px;width:100%!important;height:auto!important;border-radius:12px!important;padding:8px 14px;margin:6px 0;font-size:22px!important;box-shadow:none!important}
+#menuBtn span{font-size:15px;font-weight:700}
+#drawer aside{width:min(92%,380px)!important;text-align:right}
+#wTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+#wTabs button{border:2px solid #d5dee8;background:#fff;border-radius:12px;padding:8px 2px;color:#17212f;font-weight:700}
+#wTabs button span{display:block;font-size:12px}#wTabs bdi{display:block;font-size:13px}
+#wTabs button.on{border-color:#e0a100;background:#fff8e1}
+#wBal{display:block;text-align:center;font-size:28px;color:#078a4c}
+.wbox{border:1px solid #d5dee8;border-radius:14px;padding:10px;margin:10px 0}
+#drawer .wbox input,#drawer .wbox select{width:100%;margin:5px 0;text-align:center}
+.wbox .row{display:flex;gap:6px}
+.wbox button{width:100%;margin-top:6px;padding:10px;border-radius:11px;border:1px solid #c5cbd3;background:#fff;color:#17212f;font-weight:700}
+.wbox button.plus{background:#078a4c;color:#fff}.wbox button.minus{background:#c33434;color:#fff}.wbox button.swap{background:#1b6faf;color:#fff}
+#xResult{font-weight:800;color:#078a4c!important}
+.wrow{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #e2e5ea;padding:7px 0}.wrow small{display:block;color:#68788a}.wrow button{border:0;background:none;font-size:18px}
+.wbox label{display:block;font-size:13px}#capLines>div{margin-top:5px;font-size:13px}#capLines .captotal{background:#17324f;color:#fff;border-radius:10px;padding:10px;text-align:center;font-size:16px;font-weight:800}
+#drawer aside>#drawerX{display:block}
 </style>
 </head>
 <body>
@@ -316,6 +333,7 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
   <h1>حاسبة فوائد P2P</h1>
   <p>حساب الشراء والبيع على أساس السعر المرجعي القابل للتغيير</p>
 </header>
+<button type="button" id="menuBtn" onclick="drawer(true)">☰ <span>أموالي</span></button>
 <div id="months"></div>
 <div id="eurCard"><div class="eur-row"><span>💶 رصيد اليورو</span><button type="button" id="eurSwitch" role="switch" aria-checked="false" aria-label="رصيد اليورو" onclick="toggleEur()"></button></div>
 <div id="eurBody" hidden><div class="eur-row"><b id="eurValue" dir="ltr"></b><button type="button" id="eurEdit" onclick="editEur()">تعديل الرصيد</button></div></div></div>
@@ -373,15 +391,18 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 </section>
 <p class="note" id="sync">جارٍ تحميل بياناتك…</p>
 <div class="field" id="refBox"><label for="referencePrice">السعر المرجعي <b class="hint">(سعر نشر التحويل)</b></label><div class="refrow"><input id="referencePrice" type="number" inputmode="decimal" min="0.000001" step="0.001" placeholder="فارغ"><button type="button" id="refQuick" onclick="useQuick()" dir="ltr">0.940</button><button type="button" aria-label="تغيير رقم الزر" onclick="editQuick()">✏️</button></div></div>
-<div style="text-align:center;color:#68788a;font-size:12px;padding:6px">نسخة 12</div>
+<div style="text-align:center;color:#68788a;font-size:12px;padding:6px">نسخة 13</div>
 </main>
-<button type="button" id="menuBtn" aria-label="القائمة" onclick="drawer(true)">☰</button>
 <div id="drawer" onclick="if(event.target===this)drawer(false)"><aside><button type="button" id="drawerX" aria-label="إغلاق" onclick="drawer(false)">✕</button>
-<h3>💰 رصيد USDT</h3><b id="usdtValue" dir="ltr">—</b><p>الشراء يزيده، والبيع ينقصه.</p>
-<input id="usdtInput" type="number" inputmode="decimal" step="0.01" placeholder="الكمية">
-<button type="button" class="plus" onclick="adjustUsdt(1)">➕ استلمت (إضافة)</button>
-<button type="button" class="minus" onclick="adjustUsdt(-1)">➖ أرسلت (إنقاص)</button>
-<button type="button" onclick="adjustUsdt(0)">✏️ هذا رصيدي الحالي (تعديل)</button><p id="usdtMsg" role="status"></p></aside></div>
+<div id="wTabs"></div>
+<b id="wBal" dir="ltr">—</b>
+<div class="wbox"><input id="wAmount" type="number" inputmode="decimal" step="0.01" placeholder="الكمية"><input id="wNote" type="text" placeholder="ملاحظة: من أين / إلى أين">
+<div class="row"><button type="button" class="plus" onclick="wMove(1)">➕ استلمت</button><button type="button" class="minus" onclick="wMove(-1)">➖ أرسلت</button></div>
+<button type="button" onclick="wSet()">✏️ الكمية المكتوبة هي رصيدي الحالي</button></div>
+<div class="wbox"><strong id="xTitle"></strong><select id="xTo" onchange="xPreview()"></select><input id="xAmount" type="number" inputmode="decimal" step="0.01" placeholder="الكمية" oninput="xPreview()"><input id="xPrice" type="number" inputmode="decimal" step="0.01" placeholder="السعر بالدينار" oninput="xPreview()"><p id="xResult"></p><button type="button" class="swap" onclick="xDo()">✅ تأكيد</button></div>
+<p id="wMsg" role="status"></p>
+<strong>📒 السجل</strong><div id="wLog"></div>
+<div class="wbox"><strong>🧮 رأس المال</strong><label>سعر اليورو بالدينار<input id="capEur" type="number" inputmode="decimal" onchange="saveCap()"></label><label>سعر USDT بالدينار<input id="capUsdt" type="number" inputmode="decimal" onchange="saveCap()"></label><div id="capLines"></div></div></aside></div>
 <div id="syncMsg" role="status"></div>
 <div id="done" role="alert" onclick="this.style.display='none'"><div><span>✅</span>تم الاسترجاع بنجاح<small id="doneInfo"></small></div></div>
 <div class="modal" id="refEdit"><div class="sheet"><p>رقم الزر المختصر</p><input id="refNew" type="number" inputmode="decimal" step="0.001" style="width:100%;margin-bottom:8px"><div class="row"><button type="button" onclick="saveQuick()">حفظ</button><button type="button" onclick="el('refEdit').classList.remove('open')">إلغاء</button></div></div></div>
@@ -399,13 +420,37 @@ const usdtEffect=r=>r.type==='buy'?Number(r.actual)||0:r.type==='sell'?-(Number(
 const usdtOld=r=>usdt.base!==null&&!(Number(r.ts)>usdt.since);
 const usdtNow=()=>records.filter(r=>Number(r.ts)>usdt.since).reduce((v,r)=>v+usdtEffect(r),Number(usdt.base)||0);
 function shiftUsdt(v){if(!v)return;shiftedU+=v;usdt={...usdt,base:Number(usdt.base)+v};saveSettings();renderUsdt();}
-function renderUsdt(){el('usdtValue').textContent=usdt.base===null?'—':(Math.round(usdtNow()*100)/100).toLocaleString('en-US')+' USDT';}
-function drawer(open){el('drawer').classList.toggle('open',open);if(open){el('usdtInput').value='';el('usdtMsg').textContent='';renderUsdt();}}
-function adjustUsdt(mode){const v=Number(el('usdtInput').value),say=t=>el('usdtMsg').textContent=t;if(!col)return;
- if(el('usdtInput').value===''||!isFinite(v)||(mode&&!(v>0)))return say('🔴 اكتب الكمية أولاً.');
- if(mode&&usdt.base===null)return say('🔴 عيّن رصيدك الحالي أولاً.');
- if(mode)usdt={...usdt,base:Number(usdt.base)+mode*v};else usdt={base:v,since:Date.now()};
- saveSettings();renderUsdt();el('usdtInput').value='';say(mode>0?'✅ تمت الإضافة':mode<0?'✅ تم الإنقاص':'✅ تم تعيين الرصيد');}
+let moves=[],dzdw={base:0,since:0},cap={eur:288,usdt:268},wCur='eur';
+const CUR={eur:['💶 يورو','€'],usdt:['₮ USDT','USDT'],dzd:['🇩🇿 دينار','دج']};
+const book=c=>c==='eur'?eur:c==='usdt'?usdt:dzdw;
+const round2=v=>Math.round(v*100)/100;
+const num=v=>v===null?'—':round2(v).toLocaleString('en-US');
+const movesSum=c=>moves.filter(m=>Number(m.ts)>book(c).since).reduce((v,m)=>v+(m.cur===c?m.delta:0)+(m.cur2===c?m.delta2:0),0);
+function balance(c){if(book(c).base===null)return null;if(c==='usdt')return usdtNow()+movesSum(c);
+ const trades=c==='eur'?records.filter(r=>Number(r.ts)>eur.since).reduce((v,r)=>v+eurEffect(r),0):0;return Number(book(c).base)+trades+movesSum(c);}
+function setBook(c,v){if(c==='eur')eur={...eur,base:v,since:Date.now()};else if(c==='usdt')usdt={base:v,since:Date.now()};else dzdw={base:v,since:Date.now()};}
+const wSay=t=>el('wMsg').textContent=t;
+function drawer(open){el('drawer').classList.toggle('open',open);if(open){wSay('');el('capEur').value=cap.eur;el('capUsdt').value=cap.usdt;pickCur(wCur);}}
+function pickCur(c){wCur=c;['wAmount','wNote','xAmount','xPrice'].forEach(id=>el(id).value='');
+ el('xTo').innerHTML=(c==='dzd'?['eur','usdt']:['dzd']).map(k=>`<option value="${k}">${CUR[k][0]}</option>`).join('');
+ el('xTitle').textContent=c==='dzd'?'💱 شراء بالدينار':'💱 بيع '+CUR[c][0]+' بالدينار';xPreview();renderUsdt();}
+function renderUsdt(){if(!el('wTabs'))return;const tabs=el('wTabs');tabs.innerHTML='';Object.keys(CUR).forEach(c=>{const b=document.createElement('button');b.type='button';b.dataset.cur=c;if(c===wCur)b.className='on';b.innerHTML=`<span>${CUR[c][0]}</span><bdi dir="ltr">${num(balance(c))}</bdi>`;b.onclick=()=>{wSay('');pickCur(c);};tabs.appendChild(b);});
+ const bal=balance(wCur);el('wBal').textContent=bal===null?'—':num(bal)+' '+CUR[wCur][1];
+ const log=el('wLog'),list=moves.filter(m=>m.cur===wCur||m.cur2===wCur).sort((a,b)=>b.ts-a.ts);log.innerHTML=list.length?'':'<p>لا توجد حركات بعد.</p>';
+ list.forEach(m=>{const d=m.cur===wCur?m.delta:m.delta2,row=document.createElement('div');row.className='wrow';
+  row.innerHTML=`<div><b dir="ltr" style="color:${d>0?'#078a4c':'#c33434'}">${d>0?'+':''}${num(d)} ${CUR[wCur][1]}</b><small>${m.cur2?`بسعر ${num(m.price)} · `:''}${m.note?esc(m.note)+' · ':''}${new Date(m.ts).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small></div><button type="button" aria-label="حذف">🗑️</button>`;
+  row.querySelector('button').onclick=()=>ask('هل أنت متأكد من حذف هذه الحركة؟',()=>delMove(m.id));log.appendChild(row);});
+ let total=0;el('capLines').innerHTML=Object.keys(CUR).map(c=>{const v=balance(c)||0,rate=c==='dzd'?1:Number(cap[c])||0,dz=Math.round(v*rate);total+=dz;return `<div>${CUR[c][0]}: <bdi dir="ltr">${num(v)}${c==='dzd'?'':' × '+rate}</bdi> = <b>${dz.toLocaleString('en-US')} دج</b></div>`;}).join('')+`<div class="captotal">المجموع: ${total.toLocaleString('en-US')} دج</div>`;}
+function addMove(m){const id='mv_'+Date.now();write(col.doc(id).set({kind:'move',ts:Date.now(),...m}));}
+function wMove(sign){const v=Number(el('wAmount').value);if(!col)return;if(!(v>0))return wSay('🔴 اكتب الكمية أولاً.');if(book(wCur).base===null)return wSay('🔴 عيّن رصيدك الحالي أولاً (الزر ✏️).');
+ addMove({cur:wCur,delta:sign*v,note:el('wNote').value.trim()});el('wAmount').value=el('wNote').value='';wSay(sign>0?'✅ تم الاستلام':'✅ تم الإرسال');}
+function wSet(){const v=el('wAmount').value;if(!col)return;if(v===''||!isFinite(Number(v)))return wSay('🔴 اكتب رصيدك الحالي في خانة الكمية.');setBook(wCur,Number(v));saveSettings();renderEur();renderUsdt();el('wAmount').value='';wSay('✅ تم تعديل الرصيد');}
+function xCalc(){const a=Number(el('xAmount').value),p=Number(el('xPrice').value),to=el('xTo').value;return a>0&&p>0?{a,p,to,got:round2(wCur==='dzd'?a/p:a*p)}:null;}
+function xPreview(){const x=xCalc();el('xAmount').placeholder=wCur==='dzd'?'كم دينار تدفع':'الكمية التي تبيعها';el('xResult').textContent=x?'تستلم: '+num(x.got)+' '+CUR[x.to][1]:'';}
+function xDo(){const x=xCalc();if(!col)return;if(!x)return wSay('🔴 اكتب الكمية والسعر.');if(book(wCur).base===null||book(x.to).base===null)return wSay('🔴 عيّن رصيد الحسابين أولاً (الزر ✏️).');
+ addMove({cur:wCur,delta:-x.a,cur2:x.to,delta2:x.got,price:x.p,note:''});el('xAmount').value=el('xPrice').value='';xPreview();wSay('✅ تمت العملية');}
+function delMove(id){const m=moves.find(x=>x.id===id);if(!m||!col)return;[[m.cur,m.delta],[m.cur2,m.delta2]].forEach(([c,d])=>{if(c&&book(c).base!==null&&!(m.ts>book(c).since)){const b=book(c),base=round2(Number(b.base)-d);if(c==='eur')eur={...b,base};else if(c==='usdt')usdt={...b,base};else dzdw={...b,base};saveSettings();}});write(col.doc(id).delete());}
+function saveCap(){cap={eur:Number(el('capEur').value)||0,usdt:Number(el('capUsdt').value)||0};saveSettings();renderUsdt();}
 const val=id=>Number(el(id).value)>0;
 function missing(){const m={};const pair=['amount','price','usdt'],have=pair.filter(id=>id!==auto&&val(id));
  if(!(val('amount')&&getPrice()>0&&isFinite(getPrice())))pair.filter(id=>!val(id)).forEach(id=>m[id]=have.length?'املأ إحدى هذه الخانات':'املأ خانتين من الثلاث');
@@ -428,9 +473,9 @@ function syncState(fromCache){if(fromCache){stale=true;syncMsg(navigator.onLine?
 function refresh(){if(!col)return;stale=true;if(!navigator.onLine){syncMsg('off');return;}syncMsg('wait');col.get({source:'server'}).then(()=>{stale=false;syncMsg('ok');}).catch(()=>syncMsg('off'));}
 addEventListener('offline',()=>{if(col){stale=true;syncMsg('off');}});addEventListener('online',refresh);
 let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>15000)refresh();});
-function saveSettings(){if(col)write(col.doc('settings').set({ref:REF,dzd:DZD_RATE,eur,usdt}));}
+function saveSettings(){if(col)write(col.doc('settings').set({ref:REF,dzd:DZD_RATE,eur,usdt,dzdw,cap}));}
 function renderEur(){el('eurSwitch').setAttribute('aria-checked',String(eur.on));el('eurBody').hidden=!eur.on;
- if(!eur.on)return;const bal=records.filter(r=>Number(r.ts)>eur.since).reduce((v,r)=>v+(r.type==='sell'?Number(r.amount):r.type==='buy'?-Number(r.amount):0),Number(eur.base)||0);
+ if(!eur.on)return;const bal=balance('eur');
  el('eurValue').textContent=(Math.round(bal*100)/100).toLocaleString('en-US')+' €';}
 function toggleEur(){if(!col)return;eur={...eur,on:!eur.on};saveSettings();renderEur();if(eur.on&&eur.base===null)editEur();}
 function editEur(){el('eurInput').value='';el('eurBox').classList.add('open');el('eurInput').focus();}
@@ -649,14 +694,14 @@ function start(){
  auth.onAuthStateChanged(u=>{
   el('me').textContent=u?u.email:'';el('pwMsg').textContent='';
   if(stop){stop();stop=null;}
-  col=null;records=[];usdt={base:null,since:0};drawer(false);undoStack=[];redoStack=[];urButtons();stale=false;syncMsg();eur={on:false,base:null,since:0};el('eurBox').classList.remove('open');trash=[];fresh=false;el('trashBox').classList.remove('open');el('confirmBox').classList.remove('open');renderTrash();unsent=false;failed=false;badge();REF=0.940;DZD_RATE=265;el('dzdRate').value=DZD_RATE;el('refQuick').textContent=REF.toFixed(3);el('addBtn').disabled=true;render();
+  col=null;records=[];moves=[];dzdw={base:0,since:0};cap={eur:288,usdt:268};usdt={base:null,since:0};drawer(false);undoStack=[];redoStack=[];urButtons();stale=false;syncMsg();eur={on:false,base:null,since:0};el('eurBox').classList.remove('open');trash=[];fresh=false;el('trashBox').classList.remove('open');el('confirmBox').classList.remove('open');renderTrash();unsent=false;failed=false;badge();REF=0.940;DZD_RATE=265;el('dzdRate').value=DZD_RATE;el('refQuick').textContent=REF.toFixed(3);el('addBtn').disabled=true;render();
   el('login').style.display=u?'none':'flex';
   if(!u){say('ادخل بإيميلك أو أنشئ حساباً.');el('pass').value='';return;}
   col=db.collection('users').doc(u.uid).collection('ops');
   stop=col.onSnapshot({includeMetadataChanges:true},snap=>{unsent=snap.metadata.hasPendingWrites;syncState(snap.metadata.fromCache);
    const list=[];
-   snap.docs.forEach(d=>{if(d.id==='settings'){REF=Number(d.data().ref)||REF;DZD_RATE=Number(d.data().dzd)||DZD_RATE;el('dzdRate').value=DZD_RATE;el('refQuick').textContent=REF.toFixed(3);eur=d.data().eur||{on:false,base:null,since:0};usdt=d.data().usdt||{base:null,since:0};}else list.push({...d.data(),id:d.id});});
-   list.sort((a,b)=>b.id.localeCompare(a.id));records=list.filter(r=>!r.deletedAt);trash=list.filter(r=>r.deletedAt);fresh=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;purge();renderTrash();
+   snap.docs.forEach(d=>{if(d.id==='settings'){REF=Number(d.data().ref)||REF;DZD_RATE=Number(d.data().dzd)||DZD_RATE;el('dzdRate').value=DZD_RATE;el('refQuick').textContent=REF.toFixed(3);eur=d.data().eur||{on:false,base:null,since:0};usdt=d.data().usdt||{base:null,since:0};dzdw=d.data().dzdw||{base:0,since:0};cap=d.data().cap||{eur:288,usdt:268};}else list.push({...d.data(),id:d.id});});
+   list.sort((a,b)=>b.id.localeCompare(a.id));moves=list.filter(r=>r.kind==='move');records=list.filter(r=>r.kind!=='move'&&!r.deletedAt);trash=list.filter(r=>r.kind!=='move'&&r.deletedAt);fresh=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;purge();renderTrash();
    el('addBtn').disabled=false;el('sync').textContent='✓ متصل: '+u.email;render();badge();
   },()=>{el('sync').textContent='⚠️ تعذّر تحميل البيانات. تحقق من قواعد الحماية.';});
  });
