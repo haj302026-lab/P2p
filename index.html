@@ -258,6 +258,39 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 #months button{flex:1 0 auto;min-width:130px;padding:10px;border-radius:12px;border:1px solid #d5dee8;background:#fff;color:#17212f;font-weight:700}
 #months button.on{background:#e0a100;border-color:#e0a100;color:#fff}
 @media print{#months{display:none}}
+/* login: high on the screen so the keyboard does not cover the button */
+#login{align-items:flex-start!important;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 45vh!important;background:linear-gradient(160deg,#0f2740,#1b6faf 60%,#0f766e)!important}
+#login>*{width:100%;max-width:380px;margin:0!important;border:0!important;border-radius:22px!important;padding:16px!important;box-shadow:0 14px 40px #0006!important}
+#login h1,#login h2{text-align:center;margin:0 0 8px}
+#login h1::before,#login h2::before{content:"₮";display:block;width:52px;height:52px;margin:0 auto 6px;border-radius:50%;line-height:52px;font-size:28px;color:#fff;background:linear-gradient(135deg,#e0a100,#f6c945);box-shadow:0 4px 12px #e0a10066}
+#login input{padding:10px 12px;border-width:2px;border-radius:12px}
+#login button{margin-top:8px;padding:10px;border-radius:12px}
+/* compact form */
+.card:has(#amount){padding:10px!important}
+.card:has(#amount) label{margin:4px 0 3px!important}
+.card:has(#amount) .field{margin:0!important}
+.card:has(#amount) .formhead h2{margin:0}
+.ur button{width:36px;height:36px;font-size:19px}
+.type-switch button{padding:8px!important;min-height:0!important;height:56px}
+.card:has(#amount) input{padding-top:8px!important;padding-bottom:8px!important;height:42px!important}
+.card:has(#amount) .fields{gap:6px 7px!important}
+.card:has(#amount) .fields>.field:not(#amountBox) label{min-height:2.8em!important}
+.card:has(#amount) .fields>#refBox label{min-height:0!important}
+.refrow button{height:42px}
+#addBtn{padding:11px!important;margin-top:8px!important}
+/* side menu */
+#menuBtn{position:fixed;left:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:11;width:52px;height:52px;border-radius:50%;border:0;background:#17324f;color:#fff;font-size:26px;box-shadow:0 4px 14px #0005}
+#drawer{position:fixed;inset:0;z-index:14;background:#0b1b2b99;visibility:hidden}
+#drawer.open{visibility:visible}
+#drawer aside{position:absolute;top:0;bottom:0;right:0;width:min(82%,330px);background:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 16px;overflow-y:auto;transform:translateX(100%);transition:transform .2s}
+#drawer.open aside{transform:none}
+#drawer h3{margin:8px 0;text-align:center}#drawer p{font-size:13px;color:#68788a;text-align:center;margin:6px 0}
+#usdtValue{display:block;text-align:center;font-size:30px;color:#078a4c}
+#drawer input{margin:8px 0;text-align:center}
+#drawer aside>button{width:100%;margin-top:8px;padding:11px;border-radius:12px;border:1px solid #c5cbd3;background:#fff;color:#17212f;font-weight:700}
+#drawer aside>button.plus{background:#078a4c;border-color:#078a4c;color:#fff}#drawer aside>button.minus{background:#c33434;border-color:#c33434;color:#fff}
+#drawer aside>#drawerX{width:40px;height:40px;margin:0;padding:0;border-radius:50%;background:#d92d2d;border:0;color:#fff;font-size:20px}
+@media print{#menuBtn,#drawer{display:none}}
 </style>
 </head>
 <body>
@@ -340,8 +373,15 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 </section>
 <p class="note" id="sync">جارٍ تحميل بياناتك…</p>
 <div class="field" id="refBox"><label for="referencePrice">السعر المرجعي <b class="hint">(سعر نشر التحويل)</b></label><div class="refrow"><input id="referencePrice" type="number" inputmode="decimal" min="0.000001" step="0.001" placeholder="فارغ"><button type="button" id="refQuick" onclick="useQuick()" dir="ltr">0.940</button><button type="button" aria-label="تغيير رقم الزر" onclick="editQuick()">✏️</button></div></div>
-<div style="text-align:center;color:#68788a;font-size:12px;padding:6px">نسخة 11</div>
+<div style="text-align:center;color:#68788a;font-size:12px;padding:6px">نسخة 12</div>
 </main>
+<button type="button" id="menuBtn" aria-label="القائمة" onclick="drawer(true)">☰</button>
+<div id="drawer" onclick="if(event.target===this)drawer(false)"><aside><button type="button" id="drawerX" aria-label="إغلاق" onclick="drawer(false)">✕</button>
+<h3>💰 رصيد USDT</h3><b id="usdtValue" dir="ltr">—</b><p>الشراء يزيده، والبيع ينقصه.</p>
+<input id="usdtInput" type="number" inputmode="decimal" step="0.01" placeholder="الكمية">
+<button type="button" class="plus" onclick="adjustUsdt(1)">➕ استلمت (إضافة)</button>
+<button type="button" class="minus" onclick="adjustUsdt(-1)">➖ أرسلت (إنقاص)</button>
+<button type="button" onclick="adjustUsdt(0)">✏️ هذا رصيدي الحالي (تعديل)</button><p id="usdtMsg" role="status"></p></aside></div>
 <div id="syncMsg" role="status"></div>
 <div id="done" role="alert" onclick="this.style.display='none'"><div><span>✅</span>تم الاسترجاع بنجاح<small id="doneInfo"></small></div></div>
 <div class="modal" id="refEdit"><div class="sheet"><p>رقم الزر المختصر</p><input id="refNew" type="number" inputmode="decimal" step="0.001" style="width:100%;margin-bottom:8px"><div class="row"><button type="button" onclick="saveQuick()">حفظ</button><button type="button" onclick="el('refEdit').classList.remove('open')">إلغاء</button></div></div></div>
@@ -354,7 +394,18 @@ button.pick img,.pick[aria-pressed="true"] img{width:30px;height:30px;border-rad
 <script>
 let REF=0.940, DZD_RATE=265, col=null, editing=null;
 let type='', records=[];
-let eur={on:false,base:null,since:0};
+let eur={on:false,base:null,since:0},usdt={base:null,since:0},shiftedU=0;
+const usdtEffect=r=>r.type==='buy'?Number(r.actual)||0:r.type==='sell'?-(Number(r.actual)||0):0;
+const usdtOld=r=>usdt.base!==null&&!(Number(r.ts)>usdt.since);
+const usdtNow=()=>records.filter(r=>Number(r.ts)>usdt.since).reduce((v,r)=>v+usdtEffect(r),Number(usdt.base)||0);
+function shiftUsdt(v){if(!v)return;shiftedU+=v;usdt={...usdt,base:Number(usdt.base)+v};saveSettings();renderUsdt();}
+function renderUsdt(){el('usdtValue').textContent=usdt.base===null?'—':(Math.round(usdtNow()*100)/100).toLocaleString('en-US')+' USDT';}
+function drawer(open){el('drawer').classList.toggle('open',open);if(open){el('usdtInput').value='';el('usdtMsg').textContent='';renderUsdt();}}
+function adjustUsdt(mode){const v=Number(el('usdtInput').value),say=t=>el('usdtMsg').textContent=t;if(!col)return;
+ if(el('usdtInput').value===''||!isFinite(v)||(mode&&!(v>0)))return say('🔴 اكتب الكمية أولاً.');
+ if(mode&&usdt.base===null)return say('🔴 عيّن رصيدك الحالي أولاً.');
+ if(mode)usdt={...usdt,base:Number(usdt.base)+mode*v};else usdt={base:v,since:Date.now()};
+ saveSettings();renderUsdt();el('usdtInput').value='';say(mode>0?'✅ تمت الإضافة':mode<0?'✅ تم الإنقاص':'✅ تم تعيين الرصيد');}
 const val=id=>Number(el(id).value)>0;
 function missing(){const m={};const pair=['amount','price','usdt'],have=pair.filter(id=>id!==auto&&val(id));
  if(!(val('amount')&&getPrice()>0&&isFinite(getPrice())))pair.filter(id=>!val(id)).forEach(id=>m[id]=have.length?'املأ إحدى هذه الخانات':'املأ خانتين من الثلاث');
@@ -377,7 +428,7 @@ function syncState(fromCache){if(fromCache){stale=true;syncMsg(navigator.onLine?
 function refresh(){if(!col)return;stale=true;if(!navigator.onLine){syncMsg('off');return;}syncMsg('wait');col.get({source:'server'}).then(()=>{stale=false;syncMsg('ok');}).catch(()=>syncMsg('off'));}
 addEventListener('offline',()=>{if(col){stale=true;syncMsg('off');}});addEventListener('online',refresh);
 let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>15000)refresh();});
-function saveSettings(){if(col)write(col.doc('settings').set({ref:REF,dzd:DZD_RATE,eur}));}
+function saveSettings(){if(col)write(col.doc('settings').set({ref:REF,dzd:DZD_RATE,eur,usdt}));}
 function renderEur(){el('eurSwitch').setAttribute('aria-checked',String(eur.on));el('eurBody').hidden=!eur.on;
  if(!eur.on)return;const bal=records.filter(r=>Number(r.ts)>eur.since).reduce((v,r)=>v+(r.type==='sell'?Number(r.amount):r.type==='buy'?-Number(r.amount):0),Number(eur.base)||0);
  el('eurValue').textContent=(Math.round(bal*100)/100).toLocaleString('en-US')+' €';}
@@ -438,7 +489,7 @@ function addOperation(){
  if(!checkFields())return;
   if(!type){el('toast').textContent='🔴 اختر أولاً: شراء أو تحويل أو بيع.';el('buyBtn').parentNode.classList.add('miss');return;}
  if(!col)return;
- if(editing){const r=editing,ref=curRef(),c2=calculate(amount,price,type,ref,Math.max(0,Number(el('tax').value)||0));if(isOld(r))shiftEur(eurEffect({type,amount})-eurEffect(r));put({...r,type,amount,price,refPrice:ref,...c2,note:el('note').value.trim(),src});done('تم حفظ التعديل.');return;}
+ if(editing){const r=editing,ref=curRef(),c2=calculate(amount,price,type,ref,Math.max(0,Number(el('tax').value)||0));if(isOld(r))shiftEur(eurEffect({type,amount})-eurEffect(r));if(usdtOld(r))shiftUsdt(usdtEffect({type,actual:amount/price})-usdtEffect(r));put({...r,type,amount,price,refPrice:ref,...c2,note:el('note').value.trim(),src});done('تم حفظ التعديل.');return;}
  const c=calculate(amount,price,type,curRef(),Number(el('tax').value)||0);
  put({id:'op_'+Date.now()+'_'+Math.floor(Math.random()*1e6),ts:Date.now(),src,note:el('note').value.trim(),type,amount,price,refPrice:curRef(),reference:c.reference,actual:c.actual,benefit:c.benefit,tax:c.tax,date:new Date().toLocaleString('ar-DZ'),dayKey:localDayKey()});
  currentDay=localDayKey();done('تمت إضافة العملية.');
@@ -452,11 +503,11 @@ function write(p){pend++;badge();p.then(()=>{pend--;badge();}).catch(()=>{pend--
 addEventListener('online',badge);addEventListener('offline',badge);
 addEventListener('beforeunload',e=>{if(pend>0||unsent){e.preventDefault();e.returnValue='';}});
 let undoStack=[],redoStack=[],shifted=0;
-function put(r,noUndo){const {id,...data}=r;if(!noUndo){const old=records.concat(trash).find(x=>x.id===id);undoStack.push({id,before:old?{...old}:null,after:{...r},eur:shifted});if(undoStack.length>3)undoStack.shift();redoStack=[];}shifted=0;if(!noUndo&&data.dayKey&&!records.concat(trash).some(x=>x.id===id)){selMonth=monthOf(data.dayKey);currentDay=data.dayKey;}write(col.doc(id).set(data));urButtons();}
+function put(r,noUndo){const {id,...data}=r;if(!noUndo){const old=records.concat(trash).find(x=>x.id===id);undoStack.push({id,before:old?{...old}:null,after:{...r},eur:shifted,usdt:shiftedU});if(undoStack.length>3)undoStack.shift();redoStack=[];}shifted=0;shiftedU=0;if(!noUndo&&data.dayKey&&!records.concat(trash).some(x=>x.id===id)){selMonth=monthOf(data.dayKey);currentDay=data.dayKey;}write(col.doc(id).set(data));urButtons();}
 function urButtons(){el('undoBtn').disabled=!undoStack.length;el('redoBtn').disabled=!redoStack.length;}
 function step(forward){const from=forward?redoStack:undoStack,to=forward?undoStack:redoStack;if(!col||!from.length)return;const a=from.pop();to.push(a);if(editing)done('');
  const target=forward?a.after:a.before;if(target){const {id,...data}=target;write(col.doc(id).set(data));}else write(col.doc(a.id).delete());
- if(a.eur){shiftEur(forward?a.eur:-a.eur);shifted=0;}urButtons();el('toast').textContent=forward?'↷ تم التقدم خطوة':'↶ تم التراجع خطوة';}
+ if(a.eur){shiftEur(forward?a.eur:-a.eur);shifted=0;}if(a.usdt){shiftUsdt(forward?a.usdt:-a.usdt);shiftedU=0;}urButtons();el('toast').textContent=forward?'↷ تم التقدم خطوة':'↶ تم التراجع خطوة';}
 function done(msg){editing=null;setType('');el('addBtn').textContent='احسب وأضف إلى السجل';el('amount').value='';el('price').value='';el('usdt').value='';el('tax').value='';el('referencePrice').value='';showMiss=false;el('buyBtn').parentNode.classList.remove('miss');syncTax();typed=[];auto='';markAuto();el('note').value='';setSrc('');el('preview').hidden=true;el('toast').textContent=msg;lockTypes();render();}
 let armed=null;
 function twice(btn){if(armed===btn){armed=null;return true;}armed=btn;const t=btn.textContent;btn.textContent='اضغط مرة أخرى للتأكيد';setTimeout(()=>{if(armed===btn)armed=null;btn.textContent=t;},3000);return false;}
@@ -484,7 +535,7 @@ const monthName=m=>m==='unknown'?'سابقة':MONTHS[Number(m.slice(5))-1]+' '+m
 let selMonth=monthOf(localDayKey());
 function renderMonths(all){const box=el('months');box.innerHTML='';all.forEach(m=>{const b=document.createElement('button');b.type='button';b.textContent='📅 '+monthName(m);if(m===selMonth)b.className='on';
  b.onclick=()=>{selMonth=m;currentDay='';render();};box.appendChild(b);});const on=box.querySelector('.on');if(on)box.scrollLeft+=on.getBoundingClientRect().left-box.getBoundingClientRect().left;}
-function render(){touched=false;renderEur();
+function render(){touched=false;renderEur();renderUsdt();
  const host=el('dailyRecords'),tabs=el('dayTabs');host.innerHTML='';tabs.innerHTML='';
  const today=localDayKey(),groups=new Map([[today,[]]]);
   const months=[...new Set([monthOf(today),...records.map(r=>monthOf(recordDayKey(r)))])].sort();if(!months.includes(selMonth))selMonth=monthOf(today);renderMonths(months);
@@ -568,9 +619,9 @@ function ask(text,yes){el('confirmText').textContent=text;el('confirmBox').class
 const eurEffect=r=>r.type==='sell'?Number(r.amount):r.type==='buy'?-Number(r.amount):0;
 const isOld=r=>eur.base!==null&&!(Number(r.ts)>eur.since);
 function shiftEur(v){if(!v)return;shifted+=v;eur={...eur,base:Math.round((Number(eur.base)+v)*100)/100};saveSettings();renderEur();}
-function toTrash(id,single){const r=records.find(x=>x.id===id);if(!col||!r)return;if(editing&&editing.id===id)done('');const back=single&&isOld(r)&&eurEffect(r)!==0;if(back)shiftEur(-eurEffect(r));put({...r,deletedAt:Date.now(),...(back?{eurBack:eur.since}:{})});}
+function toTrash(id,single){const r=records.find(x=>x.id===id);if(!col||!r)return;if(editing&&editing.id===id)done('');const back=single&&isOld(r)&&eurEffect(r)!==0;if(back)shiftEur(-eurEffect(r));const backU=single&&usdtOld(r)&&usdtEffect(r)!==0;if(backU)shiftUsdt(-usdtEffect(r));put({...r,deletedAt:Date.now(),...(back?{eurBack:eur.since}:{}),...(backU?{usdtBack:usdt.since}:{})});}
 let doneTimer;
-function restore(id){const r=trash.find(x=>x.id===id);if(!col||!r)return;const {deletedAt,eurBack,...keep}=r;if(eurBack!==undefined&&eurBack===eur.since)shiftEur(eurEffect(r));put(keep);
+function restore(id){const r=trash.find(x=>x.id===id);if(!col||!r)return;const {deletedAt,eurBack,usdtBack,...keep}=r;if(usdtBack!==undefined&&usdtBack===usdt.since)shiftUsdt(usdtEffect(r));if(eurBack!==undefined&&eurBack===eur.since)shiftEur(eurEffect(r));put(keep);
  el('doneInfo').textContent=(r.type==='sell'?'بيع':r.type==='transfer'?'تحويل':'شراء')+' · '+fmt(r.amount)+' €';el('done').style.display='flex';clearTimeout(doneTimer);doneTimer=setTimeout(()=>el('done').style.display='none',2500);}
 function purge(){if(!col||!fresh)return;trash.filter(r=>Date.now()-r.deletedAt>=TRASH_MS).forEach(r=>write(col.doc(r.id).delete()));}
 function openTrash(){renderTrash();el('trashBox').classList.add('open');}
@@ -598,13 +649,13 @@ function start(){
  auth.onAuthStateChanged(u=>{
   el('me').textContent=u?u.email:'';el('pwMsg').textContent='';
   if(stop){stop();stop=null;}
-  col=null;records=[];undoStack=[];redoStack=[];urButtons();stale=false;syncMsg();eur={on:false,base:null,since:0};el('eurBox').classList.remove('open');trash=[];fresh=false;el('trashBox').classList.remove('open');el('confirmBox').classList.remove('open');renderTrash();unsent=false;failed=false;badge();REF=0.940;DZD_RATE=265;el('dzdRate').value=DZD_RATE;el('refQuick').textContent=REF.toFixed(3);el('addBtn').disabled=true;render();
+  col=null;records=[];usdt={base:null,since:0};drawer(false);undoStack=[];redoStack=[];urButtons();stale=false;syncMsg();eur={on:false,base:null,since:0};el('eurBox').classList.remove('open');trash=[];fresh=false;el('trashBox').classList.remove('open');el('confirmBox').classList.remove('open');renderTrash();unsent=false;failed=false;badge();REF=0.940;DZD_RATE=265;el('dzdRate').value=DZD_RATE;el('refQuick').textContent=REF.toFixed(3);el('addBtn').disabled=true;render();
   el('login').style.display=u?'none':'flex';
   if(!u){say('ادخل بإيميلك أو أنشئ حساباً.');el('pass').value='';return;}
   col=db.collection('users').doc(u.uid).collection('ops');
   stop=col.onSnapshot({includeMetadataChanges:true},snap=>{unsent=snap.metadata.hasPendingWrites;syncState(snap.metadata.fromCache);
    const list=[];
-   snap.docs.forEach(d=>{if(d.id==='settings'){REF=Number(d.data().ref)||REF;DZD_RATE=Number(d.data().dzd)||DZD_RATE;el('dzdRate').value=DZD_RATE;el('refQuick').textContent=REF.toFixed(3);eur=d.data().eur||{on:false,base:null,since:0};}else list.push({...d.data(),id:d.id});});
+   snap.docs.forEach(d=>{if(d.id==='settings'){REF=Number(d.data().ref)||REF;DZD_RATE=Number(d.data().dzd)||DZD_RATE;el('dzdRate').value=DZD_RATE;el('refQuick').textContent=REF.toFixed(3);eur=d.data().eur||{on:false,base:null,since:0};usdt=d.data().usdt||{base:null,since:0};}else list.push({...d.data(),id:d.id});});
    list.sort((a,b)=>b.id.localeCompare(a.id));records=list.filter(r=>!r.deletedAt);trash=list.filter(r=>r.deletedAt);fresh=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;purge();renderTrash();
    el('addBtn').disabled=false;el('sync').textContent='✓ متصل: '+u.email;render();badge();
   },()=>{el('sync').textContent='⚠️ تعذّر تحميل البيانات. تحقق من قواعد الحماية.';});
