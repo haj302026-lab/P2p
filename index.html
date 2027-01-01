@@ -420,14 +420,14 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
 </section>
 <p class="note" id="sync">جارٍ تحميل بياناتك…</p>
 <div class="field" id="refBox"><label for="referencePrice">السعر المرجعي <b class="hint">(سعر نشر التحويل)</b></label><div class="refrow"><input id="referencePrice" type="number" inputmode="decimal" min="0.000001" step="0.001" placeholder="فارغ"><button type="button" id="refQuick" onclick="useQuick()" dir="ltr">0.940</button><button type="button" aria-label="تغيير رقم الزر" onclick="editQuick()">✏️</button></div></div>
-<div style="text-align:center;color:#68788a;font-size:12px;padding:6px">نسخة 16</div>
+<div style="text-align:center;color:#68788a;font-size:12px;padding:6px">نسخة 17</div>
 </main>
 <div id="wallet"><div class="winner">
 <div class="dhead"><strong>💰 أموالي</strong><span dir="ltr"><button type="button" id="wUndo" aria-label="تراجع" onclick="wStep(false)" disabled>↶</button><button type="button" id="wRedo" aria-label="تقدم" onclick="wStep(true)" disabled>↷</button></span></div>
 <p id="wMsg" role="status"></p>
 <div class="acc" data-acc="eur"><button type="button" class="ahead" onclick="openAcc('eur')"><span>💶 اليورو</span><bdi dir="ltr" id="bal_eur">—</bdi></button><div class="acalc" id="calc_eur"></div></div><div class="acc" data-acc="usdt"><button type="button" class="ahead" onclick="openAcc('usdt')"><span>₮ USDT</span><bdi dir="ltr" id="bal_usdt">—</bdi></button><div class="acalc" id="calc_usdt"></div></div><div class="acc" data-acc="dzd"><button type="button" class="ahead" onclick="openAcc('dzd')"><span>🇩🇿 الدينار</span><bdi dir="ltr" id="bal_dzd">—</bdi></button><div class="acalc" id="calc_dzd"></div></div>
 <div class="allbox"><div id="allCalc" dir="ltr"></div><div class="alltitle">💰 جميع أموالي بالدينار</div><b id="allTotal"></b>
-<div class="rates"><label>سعر اليورو<input id="capEur" type="number" inputmode="decimal" onchange="saveCap()"></label><label>سعر USDT<input id="capUsdt" type="number" inputmode="decimal" onchange="saveCap()"></label></div></div>
+<div class="rates"><label>اليورو ÷ (لتحويله USDT)<input id="capEur" type="number" inputmode="decimal" step="0.001" onchange="saveCap()"></label><label>سعر USDT<input id="capUsdt" type="number" inputmode="decimal" onchange="saveCap()"></label></div></div>
 <div id="wForm" hidden><input id="wAmount" type="number" inputmode="decimal" step="0.01" placeholder="الكمية"><input id="wNote" type="text" placeholder="السبب: مثلاً شراء ساعة">
 <div class="row"><button type="button" class="minus" onclick="wDo('out')">➖ سحب</button><button type="button" class="plus" onclick="wDo('in')">➕ إضافة</button></div>
 <button type="button" onclick="wDo('set')">✏️ الكمية المكتوبة هي رصيدي الحالي</button>
@@ -472,7 +472,7 @@ function wApply(docs,after){const before=books(),changed={before:{},after:{}};Ob
 function runDocs(docs,forward){docs.forEach(d=>{const t=forward?d.after:d.before;write(t?col.doc(d.id).set(t):col.doc(d.id).delete());});}
 function wStep(forward){const from=forward?wR:wU,to=forward?wU:wR;if(!col||!from.length)return;const a=from.pop();to.push(a);runDocs(a.docs,forward);const b=forward?a.books.after:a.books.before;if(Object.keys(b).length){putBooks(b);saveSettings();}wArrows();renderEur();renderUsdt();wSay(forward?'↷ تم التقدم خطوة':'↶ تم التراجع خطوة');}
 const newMove=m=>{const ts=Date.now();return {id:'mv_'+ts,before:null,after:{kind:'move',ts,...m}};};
-function drawer(open){el('wallet').classList.toggle('open',open);el('tabOps').classList.toggle('on',!open);el('menuBtn').classList.toggle('on',open);if(open){wSay('');openAcc('');wArrows();el('capEur').value=cap.eur;el('capUsdt').value=cap.usdt;renderUsdt();}}
+function drawer(open){el('wallet').classList.toggle('open',open);el('tabOps').classList.toggle('on',!open);el('menuBtn').classList.toggle('on',open);if(open){wSay('');openAcc('');wArrows();el('capEur').value=(Number(cap.eurU)||0.94).toFixed(3);el('capUsdt').value=cap.usdt;renderUsdt();}}
 function openAcc(c){if(c&&wAct===c)c='';wAct=c;const f=el('wForm');el('wAmount').value=el('wNote').value='';f.hidden=!c;
  document.querySelectorAll('.acc').forEach(a=>a.classList.toggle('open',a.dataset.acc===c));if(c){document.querySelector(`[data-acc="${c}"]`).appendChild(f);}renderUsdt();}
 function wDo(kind){if(!col||!wAct)return;const c=wAct,raw=el('wAmount').value,v=Number(raw),note=el('wNote').value.trim();
@@ -482,8 +482,8 @@ function wDo(kind){if(!col||!wAct)return;const c=wAct,raw=el('wAmount').value,v=
  else{if(book(c).base===null)return wSay('🔴 اكتب رصيدك الحالي أولاً ثم اضغط ✏️.');wApply([newMove({cur:c,delta:kind==='in'?v:-v,act:kind,note})],{});}
  el('wAmount').value=el('wNote').value='';wSay(kind==='in'?'✅ تمت الإضافة':kind==='out'?'✅ تم السحب':'✅ تم تعديل الرصيد');}
 function renderUsdt(){if(!el('allCalc'))return;let total=0;const parts=[];
- Object.keys(CUR).forEach(c=>{const b=balance(c),rate=c==='dzd'?1:Number(cap[c])||0,dz=Math.round((b||0)*rate);total+=dz;parts.push(dz.toLocaleString('en-US'));
-  el('bal_'+c).textContent=b===null?'—':num(b)+' '+CUR[c][1];el('calc_'+c).innerHTML=`<bdi dir="ltr">${c==='dzd'?'':num(b||0)+' × '+rate+' = '}${dz.toLocaleString('en-US')} دج</bdi>`;});
+ Object.keys(CUR).forEach(c=>{const b=balance(c),rate=c==='dzd'?1:Number(cap.usdt)||0,eurRate=Number(cap.eurU)||0.94,inU=c==='eur'?Math.round((b||0)/eurRate*100)/100:(b||0),dz=Math.round(inU*rate);total+=dz;parts.push(dz.toLocaleString('en-US'));
+  el('bal_'+c).textContent=b===null?'—':num(b)+' '+CUR[c][1];el('calc_'+c).innerHTML=`<bdi dir="ltr">${c==='eur'?num(b||0)+' ÷ '+eurRate.toFixed(3)+' = '+num(inU)+' USDT':(c==='dzd'?'':num(b||0)+' × '+rate+' = ')+dz.toLocaleString('en-US')+' دج'}</bdi>`;});
  el('allCalc').innerHTML=parts.map((v,i)=>`<span class="k_${Object.keys(CUR)[i]}">${v}</span>`).join(' + ');el('allTotal').textContent=total.toLocaleString('en-US')+' دج';
  if(!wAct)return;const log=el('wLog'),list=moves.filter(m=>m.cur===wAct||m.cur2===wAct).sort((a,b)=>b.ts-a.ts);log.innerHTML=list.length?'':'<p>لا توجد حركات بعد.</p>';
  list.slice(0,50).forEach(m=>{const d=m.cur===wAct?m.delta:m.delta2,row=document.createElement('div');row.className='wrow';
@@ -493,7 +493,7 @@ function renderUsdt(){if(!el('allCalc'))return;let total=0;const parts=[];
 function delMove(id){const m=moves.find(x=>x.id===id);if(!m||!col)return;const after={};[[m.cur,m.delta],[m.cur2,m.delta2]].forEach(([c,d])=>{if(c&&d&&book(c).base!==null&&!(m.ts>book(c).since))after[c==='dzd'?'dzdw':c]={...book(c),base:round2(Number(book(c).base)-d)};});
  const {id:_,...data}=m;wApply([{id,before:data,after:null}],after);}
 
-function saveCap(){cap={eur:Number(el('capEur').value)||0,usdt:Number(el('capUsdt').value)||0};saveSettings();renderUsdt();}
+function saveCap(){cap={...cap,eurU:Number(el('capEur').value)||0.94,usdt:Number(el('capUsdt').value)||0};saveSettings();renderUsdt();}
 const val=id=>Number(el(id).value)>0;
 function missing(){const m={};const pair=['amount','price','usdt'],have=pair.filter(id=>id!==auto&&val(id));
  if(!(val('amount')&&getPrice()>0&&isFinite(getPrice())))pair.filter(id=>!val(id)).forEach(id=>m[id]=have.length?'املأ إحدى هذه الخانات':'املأ خانتين من الثلاث');
