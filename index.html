@@ -357,7 +357,7 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
 <div id="topbar"><span class="tb"><small id="totalLabel">إجمالي الشهر</small><strong id="topTotal" dir="ltr">0 USDT</strong><span class="dzd" id="topTotalDz">0 دج</span></span><b class="tbname" style="text-align:center"><small dir="ltr" style="display:block;font-size:10px;font-weight:600;color:#ffd666;white-space:nowrap">1 USDT = <input id="dzdRate" type="number" inputmode="decimal" min="1" step="0.5" value="265" aria-label="سعر الدينار"> DZD</small>دفتر P2P</b><span class="tb"><small id="avgLabel">المتوسط اليومي</small><strong id="topAvg" dir="ltr">0 USDT</strong><span class="dzd" id="topAvgDz">0 دج</span></span></div>
 <main>
 <details class="card"><summary style="font-weight:700">👤 حسابي</summary>
-<p id="me" dir="ltr" style="text-align:center"></p>
+<p id="me" dir="ltr" style="text-align:center"></p><label for="myNames">أزراري السريعة (على هذا الهاتف فقط، افصل بفاصلة)</label><input id="myNames" autocomplete="off" style="width:100%;box-sizing:border-box;margin:4px 0 10px">
 <div class="toolbar"><button type="button" class="secondary" id="pwBtn">تغيير كلمة السر</button>
 <button type="button" class="secondary" onclick="firebase.auth().signOut()">تسجيل الخروج</button></div>
 <p class="note" id="pwMsg"></p></details>
@@ -389,7 +389,7 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
   </div>
   <div style="margin-top:13px"><label for="note">ملاحظة (اختياري)</label>
    <div style="position:relative"><input id="note" type="text" placeholder=" "><span id="ph"><span id="phText">اشتريت من</span> <img id="phImg" alt="Binance"></span></div>
-   <div id="names" dir="ltr"><button type="button" onclick="addName('haj')">haj</button><button type="button" onclick="addName('Ram')">Ram</button><button type="button" onclick="addName('hich')">hich</button></div><div id="srcs" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:10px;font-size:13px"><button type="button" class="pick" style="color:#7c3aed;font-weight:700" onclick="if(pickType('transfer'))q('تحويل')">تحويل</button></div></div>
+   <div id="names" dir="ltr"></div><div id="srcs" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:10px;font-size:13px"><button type="button" class="pick" style="color:#7c3aed;font-weight:700" onclick="if(pickType('transfer'))q('تحويل')">تحويل</button></div></div>
   <button class="primary" id="addBtn" disabled onclick="addOperation()">احسب وأضف إلى السجل</button>
   <div class="toast" id="toast" aria-live="polite"></div>
   <div id="preview" hidden>
@@ -421,7 +421,7 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
 </section>
 <p class="note" id="sync">جارٍ تحميل بياناتك…</p>
 <div class="field" id="refBox"><label for="referencePrice">السعر المرجعي <b class="hint">(سعر نشر التحويل)</b></label><div class="refrow"><input id="referencePrice" type="number" inputmode="decimal" min="0.000001" step="0.001" placeholder="فارغ"><button type="button" id="refQuick" onclick="useQuick()" dir="ltr">0.940</button><button type="button" aria-label="تغيير رقم الزر" onclick="editQuick()">✏️</button></div></div>
-<div style="text-align:center;color:#68788a;font-size:12px;padding:6px">نسخة 19</div>
+<div style="text-align:center;color:#68788a;font-size:12px;padding:6px">نسخة 20</div>
 </main>
 <div id="wallet"><div class="winner">
 <div class="dhead"><strong>💰 أموالي</strong><span dir="ltr"><button type="button" id="wUndo" aria-label="تراجع" onclick="wStep(false)" disabled>↶</button><button type="button" id="wRedo" aria-label="تقدم" onclick="wStep(true)" disabled>↷</button></span></div>
@@ -763,5 +763,11 @@ el('file').addEventListener('change',async e=>{
 start();
 </script>
 <script>el('amountBox').parentNode.appendChild(el('refBox'))</script>
+<script>
+(function(){const i=document.getElementById('myNames'),box=document.getElementById('names');
+function draw(){box.textContent='';i.value.split(/[,،]/).map(x=>x.trim()).filter(Boolean).forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>addName(n);box.appendChild(b);});box.style.display=box.children.length?'':'none';}
+try{i.value=localStorage.getItem('myNames')||'';}catch(e){}
+i.addEventListener('input',()=>{try{localStorage.setItem('myNames',i.value);}catch(e){}draw();});draw();})();
+</script>
 </body>
 </html>
