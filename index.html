@@ -340,6 +340,12 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
 .acalc,#allCalc{background:#fff!important}#allCalc{color:#17324f;direction:ltr;font-size:16px!important}
 #calc_eur,.k_eur{color:#1565d8}#calc_usdt,.k_usdt{color:#078a4c}#calc_dzd,.k_dzd{color:#d0342c}.acalc{font-size:15px!important}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&display=swap" rel="stylesheet">
+<style>#wForm button.setbtn{border:2px solid #0f766e;color:#0f766e;background:#f0fdfa}
+#setBox{z-index:20}#setBox .sheet{padding:0;overflow:hidden;border-radius:26px;background:#fff;font-family:Cairo,sans-serif}
+.sethead{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;text-align:center;padding:18px}.sethead b{display:block;font-size:24px}
+.setbody{padding:20px}#setInput{box-sizing:border-box;width:100%;background:#f0fdfa;color:#134e4a;border:2px solid #14b8a6;border-radius:16px;text-align:center;font:800 34px Cairo,sans-serif;padding:8px}
+#setBox .row{display:flex;gap:10px;margin-top:16px}#setBox .row button{flex:1;border:0;border-radius:15px;padding:12px;font:800 19px Cairo,sans-serif;background:#f1f5f9;color:#475569}#setBox .row button.save{background:#0f766e;color:#fff}</style>
 </head>
 <body>
 <div id="login" style="position:fixed;inset:0;z-index:20;background:#163a5c;display:flex;align-items:center;justify-content:center;padding:18px">
@@ -430,14 +436,15 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
 <div class="rates"><label>اليورو ÷ (لتحويله USDT)<input id="capEur" type="number" inputmode="decimal" step="0.001" onchange="saveCap()"></label><label>سعر USDT<input id="capUsdt" type="number" inputmode="decimal" onchange="saveCap()"></label></div></div>
 <div id="wForm" hidden><input id="wAmount" type="number" inputmode="decimal" step="0.01" placeholder="الكمية"><input id="wNote" type="text" placeholder="السبب: مثلاً شراء ساعة">
 <div class="row"><button type="button" class="minus" onclick="wDo('out')">➖ سحب</button><button type="button" class="plus" onclick="wDo('in')">➕ إضافة</button></div>
-<button type="button" onclick="wDo('set')">✏️ الكمية المكتوبة هي رصيدي الحالي</button>
+<button type="button" class="setbtn" onclick="openSet()">✏️ تعديل الرصيد</button>
 <strong>📒 أين ذهبت</strong><div id="wLog"></div></div></div></div>
 <nav id="tabbar"><button type="button" id="tabOps" class="on" onclick="drawer(false)"><span>📒</span>العمليات</button><button type="button" id="menuBtn" onclick="drawer(true)"><span>💰</span>أموالي</button></nav>
 <div id="syncMsg" role="status"></div>
 <div id="done" role="alert" onclick="this.style.display='none'"><div><span>✅</span>تم الاسترجاع بنجاح<small id="doneInfo"></small></div></div>
 <div class="modal" id="refEdit"><div class="sheet"><p>رقم الزر المختصر</p><input id="refNew" type="number" inputmode="decimal" step="0.001" style="width:100%;margin-bottom:8px"><div class="row"><button type="button" onclick="saveQuick()">حفظ</button><button type="button" onclick="el('refEdit').classList.remove('open')">إلغاء</button></div></div></div>
-<div class="modal" id="trashBox"><div class="sheet"><button type="button" id="trashX" aria-label="إغلاق" onclick="el('trashBox').classList.remove('open')">✕</button><p>🗑️ سلة المهملات</p><small class="note">تُحذف العمليات نهائياً بعد 48 ساعة.</small><div id="trashList" style="margin:12px 0"></div><div class="row"><button type="button" onclick="el('trashBox').classList.remove('open')">إغلاق</button></div></div></div>
+<div class="modal" id="trashBox"><div class="sheet"><button type="button" id="trashX" aria-label="إغلاق" onclick="el('trashBox').classList.remove('open')">✕</button><p>🗑️ سلة المهملات</p><small class="note">تُحذف العناصر نهائياً بعد 48 ساعة.</small><div id="trashList" style="margin:12px 0"></div><div class="row"><button type="button" onclick="el('trashBox').classList.remove('open')">إغلاق</button></div></div></div>
 <div class="modal" id="eurBox"><div class="sheet"><p>كم رصيدك الحالي باليورو؟</p><input id="eurInput" type="number" inputmode="decimal" step="0.01"><div class="row"><button type="button" onclick="saveEur()">حفظ</button><button type="button" onclick="el('eurBox').classList.remove('open')">إلغاء</button></div></div></div>
+<div class="modal" id="setBox"><div class="sheet"><div class="sethead"><b>رصيدك الجديد</b><span id="setNow"></span></div><div class="setbody"><input id="setInput" type="number" inputmode="decimal" step="0.01" placeholder="0"><div class="row"><button type="button" class="save" onclick="saveSet()">حفظ</button><button type="button" onclick="el('setBox').classList.remove('open')">إلغاء</button></div></div></div></div>
 <div class="modal" id="confirmBox" role="dialog" aria-modal="true"><div class="sheet"><p id="confirmText"></p><div class="row"><button type="button" class="danger" id="confirmYes">نعم، احذف</button><button type="button" id="confirmNo">إلغاء</button></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -481,6 +488,8 @@ function wDo(kind){if(!col||!wAct)return;const c=wAct,raw=el('wAmount').value,v=
   wApply([newMove({cur:c,delta:0,wasSet:true,old:balance(c),value:v,note})],{[key]:next});}
  else{if(book(c).base===null)return wSay('🔴 اكتب رصيدك الحالي أولاً ثم اضغط ✏️.');wApply([newMove({cur:c,delta:kind==='in'?v:-v,act:kind,note})],{});}
  el('wAmount').value=el('wNote').value='';wSay(kind==='in'?'✅ تمت الإضافة':kind==='out'?'✅ تم السحب':'✅ تم تعديل الرصيد');}
+function openSet(){if(!col||!wAct)return;const b=balance(wAct);el('setNow').textContent=CUR[wAct][0]+' · الرصيد الحالي '+(b===null?'—':num(b)+' '+CUR[wAct][1]);el('setInput').value='';el('setBox').classList.add('open');el('setInput').focus();}
+function saveSet(){const v=el('setInput').value;if(v==='')return el('setInput').focus();el('wAmount').value=v;el('setBox').classList.remove('open');wDo('set');}
 function renderUsdt(){if(!el('allCalc'))return;let total=0;const parts=[];
  const rate=Number(cap.usdt)||0,eurRate=Number(cap.eurU)||0.94,e=balance('eur'),u=balance('usdt'),d=balance('dzd');
  const inU=Math.round((e||0)/eurRate*100)/100,uDz=Math.round(((u||0)+inU)*rate),dDz=Math.round(d||0),f=v=>v.toLocaleString('en-US');total=uDz+dDz;
@@ -495,7 +504,11 @@ function renderUsdt(){if(!el('allCalc'))return;let total=0;const parts=[];
   row.innerHTML=`<div><b>${what}</b><small>${m.note?esc(m.note)+' · ':''}${new Date(m.ts).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small></div><button type="button" aria-label="حذف">🗑️</button>`;
   row.querySelector('button').onclick=()=>ask('هل أنت متأكد من حذف هذا السطر؟',()=>delMove(m.id));log.appendChild(row);});}
 function delMove(id){const m=moves.find(x=>x.id===id);if(!m||!col)return;const after={};[[m.cur,m.delta],[m.cur2,m.delta2]].forEach(([c,d])=>{if(c&&d&&book(c).base!==null&&!(m.ts>book(c).since))after[c==='dzd'?'dzdw':c]={...book(c),base:round2(Number(book(c).base)-d)};});
- const {id:_,...data}=m;wApply([{id,before:data,after:null}],after);}
+ const {id:_,...data}=m,back={};Object.keys(after).forEach(k=>back[k]=after[k].since);
+ wApply([{id,before:data,after:{...data,deletedAt:Date.now(),back}}],after);wSay('🗑️ نُقل إلى سلة المهملات');}
+function restoreMove(r){const {id,deletedAt,back,...data}=r,after={};
+ [[data.cur,data.delta],[data.cur2,data.delta2]].forEach(([c,d])=>{const k=c==='dzd'?'dzdw':c;if(c&&d&&back&&back[k]!==undefined&&back[k]===book(c).since)after[k]={...book(c),base:round2(Number(book(c).base)+d)};});
+ wApply([{id,before:{...data,deletedAt,back},after:data}],after);}
 
 function saveCap(){cap={...cap,eurU:Number(el('capEur').value)||0.94,usdt:Number(el('capUsdt').value)||0};saveSettings();renderUsdt();}
 const val=id=>Number(el(id).value)>0;
@@ -712,7 +725,7 @@ const isOld=r=>eur.base!==null&&!(Number(r.ts)>eur.since);
 function shiftEur(v){if(!v)return;shifted+=v;eur={...eur,base:Math.round((Number(eur.base)+v)*100)/100};saveSettings();renderEur();}
 function toTrash(id,single){const r=records.find(x=>x.id===id);if(!col||!r)return;if(editing&&editing.id===id)done('');const back=single&&isOld(r)&&eurEffect(r)!==0;if(back)shiftEur(-eurEffect(r));const backU=single&&usdtOld(r)&&usdtEffect(r)!==0;if(backU)shiftUsdt(-usdtEffect(r));put({...r,deletedAt:Date.now(),...(back?{eurBack:eur.since}:{}),...(backU?{usdtBack:usdt.since}:{})});}
 let doneTimer;
-function restore(id){const r=trash.find(x=>x.id===id);if(!col||!r)return;const {deletedAt,eurBack,usdtBack,...keep}=r;if(usdtBack!==undefined&&usdtBack===usdt.since)shiftUsdt(usdtEffect(r));if(eurBack!==undefined&&eurBack===eur.since)shiftEur(eurEffect(r));put(keep);
+function restore(id){const r=trash.find(x=>x.id===id);if(!col||!r)return;if(r.kind==='move')return restoreMove(r);const {deletedAt,eurBack,usdtBack,...keep}=r;if(usdtBack!==undefined&&usdtBack===usdt.since)shiftUsdt(usdtEffect(r));if(eurBack!==undefined&&eurBack===eur.since)shiftEur(eurEffect(r));put(keep);
  el('doneInfo').textContent=(r.type==='sell'?'بيع':r.type==='transfer'?'تحويل':'شراء')+' · '+fmt(r.amount)+' €';el('done').style.display='flex';clearTimeout(doneTimer);doneTimer=setTimeout(()=>el('done').style.display='none',2500);}
 function purge(){if(!col||!fresh)return;trash.filter(r=>Date.now()-r.deletedAt>=TRASH_MS).forEach(r=>write(col.doc(r.id).delete()));}
 function openTrash(){renderTrash();el('trashBox').classList.add('open');}
@@ -720,9 +733,11 @@ function renderTrash(){const list=trash.filter(r=>Date.now()-r.deletedAt<TRASH_M
  el('trashBtn').innerHTML='<span>🗑️</span>المهملات ('+list.length+')';
  const box=el('trashList');box.innerHTML=list.length?'':'<p class="note">السلة فارغة.</p>';
  list.forEach(r=>{const d=document.createElement('div');d.className='titem';
+  const mv=r.kind==='move';
   const name=r.type==='sell'?'بيع':r.type==='transfer'?'تحويل':'شراء';
   const left=Math.ceil((TRASH_MS-(Date.now()-r.deletedAt))/3600000);
-  d.innerHTML=`<b>${name} <bdi dir="ltr">${fmt(r.amount)} €</bdi> · <bdi dir="ltr">${fmt(r.benefit)} USDT</bdi></b><small>${dayLabel(recordDayKey(r))} · الوقت المتبقي بالساعات: ${left}</small><div class="row"><button type="button">↩️ استرجاع</button><button type="button" class="danger">حذف نهائي</button></div>`;
+  const title=mv?`💰 ${CUR[r.cur][0]} · <bdi dir="ltr">${r.wasSet?num(r.old)+' → '+num(r.value):(r.delta>0?'+':'')+num(r.delta)}</bdi>${r.note?' · '+esc(r.note):''}`:`${name} <bdi dir="ltr">${fmt(r.amount)} €</bdi> · <bdi dir="ltr">${fmt(r.benefit)} USDT</bdi>`;
+  d.innerHTML=`<b>${title}</b><small>${mv?'من أموالي':dayLabel(recordDayKey(r))} · الوقت المتبقي بالساعات: ${left}</small><div class="row"><button type="button">↩️ استرجاع</button><button type="button" class="danger">حذف نهائي</button></div>`;
   const [a,b]=d.querySelectorAll('button');a.onclick=()=>restore(r.id);
   b.onclick=()=>ask('حذف نهائي؟ لا يمكن استرجاعها بعد ذلك.',()=>write(col.doc(r.id).delete()));
   box.appendChild(d);});}
@@ -747,7 +762,7 @@ function start(){
   stop=col.onSnapshot({includeMetadataChanges:true},snap=>{unsent=snap.metadata.hasPendingWrites;syncState(snap.metadata.fromCache);
    const list=[];
    snap.docs.forEach(d=>{if(d.id==='settings'){REF=Number(d.data().ref)||REF;DZD_RATE=Number(d.data().dzd)||DZD_RATE;el('dzdRate').value=DZD_RATE;el('refQuick').textContent=REF.toFixed(3);eur=d.data().eur||{on:false,base:null,since:0};usdt=d.data().usdt||{base:null,since:0};dzdw=d.data().dzdw||{base:0,since:0};cap=d.data().cap||{eur:288,usdt:268};}else list.push({...d.data(),id:d.id});});
-   list.sort((a,b)=>b.id.localeCompare(a.id));moves=list.filter(r=>r.kind==='move');records=list.filter(r=>r.kind!=='move'&&!r.deletedAt);trash=list.filter(r=>r.kind!=='move'&&r.deletedAt);fresh=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;purge();renderTrash();
+   list.sort((a,b)=>b.id.localeCompare(a.id));moves=list.filter(r=>r.kind==='move'&&!r.deletedAt);records=list.filter(r=>r.kind!=='move'&&!r.deletedAt);trash=list.filter(r=>r.deletedAt);fresh=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;purge();renderTrash();
    el('addBtn').disabled=false;el('sync').textContent='✓ متصل: '+u.email;render();badge();
   },()=>{el('sync').textContent='⚠️ تعذّر تحميل البيانات. تحقق من قواعد الحماية.';});
  });
