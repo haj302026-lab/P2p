@@ -337,6 +337,8 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
 .rates{display:flex;gap:8px}.rates label{flex:1;font-size:12px;margin:0;color:#cfe6fb!important}.rates input{width:100%;text-align:center;border:0;border-radius:10px;padding:7px}
 #syncMsg{bottom:calc(82px + env(safe-area-inset-bottom,0px))!important}
 @media print{#tabbar,#wallet{display:none!important}}
+.acalc,#allCalc{background:#fff!important}#allCalc{color:#17324f;direction:ltr;font-size:16px!important}
+#calc_eur,.k_eur{color:#1565d8}#calc_usdt,.k_usdt{color:#078a4c}#calc_dzd,.k_dzd{color:#d0342c}.acalc{font-size:15px!important}
 </style>
 </head>
 <body>
@@ -363,8 +365,7 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
   <p>حساب الشراء والبيع على أساس السعر المرجعي القابل للتغيير</p>
 </header>
 <div id="months"></div>
-<div id="eurCard"><div class="eur-row"><span>💶 رصيد اليورو</span><button type="button" id="eurSwitch" role="switch" aria-checked="false" aria-label="رصيد اليورو" onclick="toggleEur()"></button></div>
-<div id="eurBody" hidden><div class="eur-row"><b id="eurValue" dir="ltr"></b><button type="button" id="eurEdit" onclick="editEur()">تعديل الرصيد</button></div></div></div>
+<div id="eurCard" hidden><div class="eur-row"><span>💶 رصيد اليورو</span><b id="eurValue" dir="ltr"></b></div></div>
 
 <section class="card">
   <div class="formhead"><h2>إضافة عملية جديدة</h2><span class="ur" dir="ltr"><button type="button" id="undoBtn" aria-label="تراجع" onclick="step(false)" disabled>↶</button><button type="button" id="redoBtn" aria-label="تقدم" onclick="step(true)" disabled>↷</button></span></div>
@@ -419,12 +420,12 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
 </section>
 <p class="note" id="sync">جارٍ تحميل بياناتك…</p>
 <div class="field" id="refBox"><label for="referencePrice">السعر المرجعي <b class="hint">(سعر نشر التحويل)</b></label><div class="refrow"><input id="referencePrice" type="number" inputmode="decimal" min="0.000001" step="0.001" placeholder="فارغ"><button type="button" id="refQuick" onclick="useQuick()" dir="ltr">0.940</button><button type="button" aria-label="تغيير رقم الزر" onclick="editQuick()">✏️</button></div></div>
-<div style="text-align:center;color:#68788a;font-size:12px;padding:6px">نسخة 15</div>
+<div style="text-align:center;color:#68788a;font-size:12px;padding:6px">نسخة 16</div>
 </main>
 <div id="wallet"><div class="winner">
 <div class="dhead"><strong>💰 أموالي</strong><span dir="ltr"><button type="button" id="wUndo" aria-label="تراجع" onclick="wStep(false)" disabled>↶</button><button type="button" id="wRedo" aria-label="تقدم" onclick="wStep(true)" disabled>↷</button></span></div>
 <p id="wMsg" role="status"></p>
-<div class="acc" data-acc="eur"><button type="button" class="ahead" onclick="openAcc('eur')"><span>💶 اليورو</span><bdi dir="ltr" id="bal_eur">—</bdi></button><div class="acalc" id="calc_eur"></div></div><div class="acc" data-acc="usdt"><button type="button" class="ahead" onclick="openAcc('usdt')"><span>₮ USDT</span><bdi dir="ltr" id="bal_usdt">—</bdi></button><div class="acalc" id="calc_usdt"></div></div><div class="acc" data-acc="dzd"><button type="button" class="ahead" onclick="openAcc('dzd')"><span>🇩🇿 الدينار</span><bdi dir="ltr" id="bal_dzd">—</bdi></button></div>
+<div class="acc" data-acc="eur"><button type="button" class="ahead" onclick="openAcc('eur')"><span>💶 اليورو</span><bdi dir="ltr" id="bal_eur">—</bdi></button><div class="acalc" id="calc_eur"></div></div><div class="acc" data-acc="usdt"><button type="button" class="ahead" onclick="openAcc('usdt')"><span>₮ USDT</span><bdi dir="ltr" id="bal_usdt">—</bdi></button><div class="acalc" id="calc_usdt"></div></div><div class="acc" data-acc="dzd"><button type="button" class="ahead" onclick="openAcc('dzd')"><span>🇩🇿 الدينار</span><bdi dir="ltr" id="bal_dzd">—</bdi></button><div class="acalc" id="calc_dzd"></div></div>
 <div class="allbox"><div id="allCalc" dir="ltr"></div><div class="alltitle">💰 جميع أموالي بالدينار</div><b id="allTotal"></b>
 <div class="rates"><label>سعر اليورو<input id="capEur" type="number" inputmode="decimal" onchange="saveCap()"></label><label>سعر USDT<input id="capUsdt" type="number" inputmode="decimal" onchange="saveCap()"></label></div></div>
 <div id="wForm" hidden><input id="wAmount" type="number" inputmode="decimal" step="0.01" placeholder="الكمية"><input id="wNote" type="text" placeholder="السبب: مثلاً شراء ساعة">
@@ -482,8 +483,8 @@ function wDo(kind){if(!col||!wAct)return;const c=wAct,raw=el('wAmount').value,v=
  el('wAmount').value=el('wNote').value='';wSay(kind==='in'?'✅ تمت الإضافة':kind==='out'?'✅ تم السحب':'✅ تم تعديل الرصيد');}
 function renderUsdt(){if(!el('allCalc'))return;let total=0;const parts=[];
  Object.keys(CUR).forEach(c=>{const b=balance(c),rate=c==='dzd'?1:Number(cap[c])||0,dz=Math.round((b||0)*rate);total+=dz;parts.push(dz.toLocaleString('en-US'));
-  el('bal_'+c).textContent=b===null?'—':num(b)+' '+CUR[c][1];if(c!=='dzd')el('calc_'+c).innerHTML=`<bdi dir="ltr">${num(b||0)} × ${rate} = ${dz.toLocaleString('en-US')}</bdi> دج`;});
- el('allCalc').textContent=parts.join(' + ');el('allTotal').textContent=total.toLocaleString('en-US')+' دج';
+  el('bal_'+c).textContent=b===null?'—':num(b)+' '+CUR[c][1];el('calc_'+c).innerHTML=`<bdi dir="ltr">${c==='dzd'?'':num(b||0)+' × '+rate+' = '}${dz.toLocaleString('en-US')} دج</bdi>`;});
+ el('allCalc').innerHTML=parts.map((v,i)=>`<span class="k_${Object.keys(CUR)[i]}">${v}</span>`).join(' + ');el('allTotal').textContent=total.toLocaleString('en-US')+' دج';
  if(!wAct)return;const log=el('wLog'),list=moves.filter(m=>m.cur===wAct||m.cur2===wAct).sort((a,b)=>b.ts-a.ts);log.innerHTML=list.length?'':'<p>لا توجد حركات بعد.</p>';
  list.slice(0,50).forEach(m=>{const d=m.cur===wAct?m.delta:m.delta2,row=document.createElement('div');row.className='wrow';
   const what=m.wasSet?`✏️ تعديل: <bdi dir="ltr">${num(m.old)} → ${num(m.value)}</bdi>`:`<bdi dir="ltr" style="color:${d>0?'#078a4c':'#c33434'}">${d>0?'+':''}${num(d)} ${CUR[wAct][1]}</bdi>`;
@@ -516,9 +517,7 @@ function refresh(){if(!col)return;stale=true;if(!navigator.onLine){syncMsg('off'
 addEventListener('offline',()=>{if(col){stale=true;syncMsg('off');}});addEventListener('online',refresh);
 let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>15000)refresh();});
 function saveSettings(){if(col)write(col.doc('settings').set({ref:REF,dzd:DZD_RATE,eur,usdt,dzdw,cap}));}
-function renderEur(){el('eurSwitch').setAttribute('aria-checked',String(eur.on));el('eurBody').hidden=!eur.on;
- if(!eur.on)return;const bal=balance('eur');
- el('eurValue').textContent=(Math.round(bal*100)/100).toLocaleString('en-US')+' €';}
+function renderEur(){const bal=balance('eur');el('eurCard').hidden=bal===null;if(bal!==null)el('eurValue').textContent=(Math.round(bal*100)/100).toLocaleString('en-US')+' €';}
 function toggleEur(){if(!col)return;eur={...eur,on:!eur.on};saveSettings();renderEur();if(eur.on&&eur.base===null)editEur();}
 function editEur(){el('eurInput').value='';el('eurBox').classList.add('open');el('eurInput').focus();}
 function saveEur(){const v=el('eurInput').value;if(!col||v===''||!isFinite(Number(v)))return;el('eurBox').classList.remove('open');
